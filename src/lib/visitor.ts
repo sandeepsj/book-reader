@@ -54,7 +54,7 @@ export class Visitor {
     this.save(why);
   }
   setSpeed(speed: number): void { this.data.speed = speed; this.data.settingsAt = new Date().toISOString(); this.save("event"); }
-  setLayout(layout: Layout): void { this.data.layout = layout; this.data.settingsAt = new Date().toISOString(); this.save("event"); }
+  setLayout(layout: Layout): void { this.data.layout = layout; this.data.layoutAt = new Date().toISOString(); this.save("event"); }
 
   private save(why: Why): void {
     writeLocal(this.local, this.data);

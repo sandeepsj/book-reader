@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DriveFile, FILE_NAME, savedToken } from "../src/lib/drive.ts";
-import { choseSettings, emptyData, KEY, merge, readLocal, same, sanitize, writeLocal, type KeyValue, type Place, type VisitorData } from "../src/lib/store.ts";
+import { choseLayout, emptyData, KEY, merge, readLocal, same, sanitize, writeLocal, type KeyValue, type Place, type VisitorData } from "../src/lib/store.ts";
 
 const mem = (): KeyValue & { map: Map<string, string> } => {
   const map = new Map<string, string>();
@@ -30,8 +30,9 @@ describe("position storage in the browser", () => {
     expect(d.layout).toBe("pages");
     expect(Object.keys(d.books)).toEqual(["ok"]);
     expect(sanitize({ layout: "focus" }).layout).toBe("focus");
-    expect(choseSettings(emptyData())).toBe(false); // never chose: the page picks a layout for the screen
-    expect(choseSettings({ ...emptyData(), settingsAt: "2026-11-26T10:00:00.000Z" })).toBe(true);
+    expect(choseLayout(emptyData())).toBe(false); // never chose: the page starts in Focus
+    expect(choseLayout({ ...emptyData(), settingsAt: "2026-11-26T10:00:00.000Z" })).toBe(false); // changing the speed is not choosing a layout
+    expect(choseLayout({ ...emptyData(), layoutAt: "2026-11-26T10:00:00.000Z" })).toBe(true);
     expect(sanitize(null)).toEqual(emptyData());
     expect(sanitize("text")).toEqual(emptyData());
   });
@@ -49,10 +50,11 @@ describe("joining this browser's copy with Drive's", () => {
     expect(m.books.onlyDrive.wordIndex).toBe(2);
     expect(merge(drive, local)).toEqual(m); // the order of the two sides doesn't matter
   });
-  it("the newer settings win as a pair", () => {
-    const local = data({}, { speed: 1.5, layout: "scroll", settingsAt: older });
-    const drive = data({}, { speed: 2, layout: "pages", settingsAt: newer });
-    expect(merge(local, drive)).toMatchObject({ speed: 2, layout: "pages", settingsAt: newer });
+  it("the newer speed and the newer layout win, each on its own", () => {
+    const local = data({}, { speed: 1.5, layout: "scroll", settingsAt: older, layoutAt: newer });
+    const drive = data({}, { speed: 2, layout: "pages", settingsAt: newer, layoutAt: older });
+    expect(merge(local, drive)).toMatchObject({ speed: 2, settingsAt: newer, layout: "scroll", layoutAt: newer });
+    expect(merge(drive, local)).toEqual(merge(local, drive));
   });
   it("same() ignores the order of books", () => {
     expect(same(data({ a: place(1, older), b: place(2, older) }), data({ b: place(2, older), a: place(1, older) }))).toBe(true);

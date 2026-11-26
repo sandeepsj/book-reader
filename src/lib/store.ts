@@ -16,8 +16,10 @@ export interface VisitorData {
   books: Record<string, Place>;
   speed: number;
   layout: Layout;
-  /** ISO time speed/layout were last changed. */
+  /** ISO time the speed was last changed. */
   settingsAt: string;
+  /** ISO time the visitor picked a layout themselves; the epoch means never, and the page picks one for the screen. */
+  layoutAt: string;
 }
 
 export const KEY = "book-reader.v1";
@@ -25,7 +27,7 @@ export const SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2];
 const EPOCH = "1970-01-01T00:00:00.000Z";
 
 export function emptyData(): VisitorData {
-  return { v: 1, books: {}, speed: 1, layout: "pages", settingsAt: EPOCH };
+  return { v: 1, books: {}, speed: 1, layout: "pages", settingsAt: EPOCH, layoutAt: EPOCH };
 }
 
 /** Anything read from storage or Drive is checked field by field; what doesn't fit is dropped. */
@@ -36,6 +38,7 @@ export function sanitize(raw: unknown): VisitorData {
   if (typeof r.speed === "number" && r.speed >= 0.25 && r.speed <= 4) out.speed = r.speed;
   if (r.layout === "pages" || r.layout === "scroll" || r.layout === "focus") out.layout = r.layout;
   if (isIso(r.settingsAt)) out.settingsAt = r.settingsAt;
+  if (isIso(r.layoutAt)) out.layoutAt = r.layoutAt;
   if (r.books && typeof r.books === "object") {
     for (const [id, p] of Object.entries(r.books as Record<string, unknown>)) {
       if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id) || !p || typeof p !== "object") continue;
@@ -49,15 +52,17 @@ export function sanitize(raw: unknown): VisitorData {
   }
   return out;
 }
-/** Has the visitor ever picked a speed or layout? (Until then the pages choose a default for the screen.) */
-export const choseSettings = (d: VisitorData): boolean => Date.parse(d.settingsAt) > 0;
+/** Has the visitor ever picked a layout? (Until then the page chooses one for the screen. Changing the speed does not count.) */
+export const choseLayout = (d: VisitorData): boolean => Date.parse(d.layoutAt) > 0;
 const isIso = (v: unknown): v is string => typeof v === "string" && !Number.isNaN(Date.parse(v));
 
 /** Two copies of the data (this browser's and Drive's): per book the newer place wins; so do the newer settings. */
 export function merge(a: VisitorData, b: VisitorData): VisitorData {
   const out = emptyData();
   const s = Date.parse(b.settingsAt) > Date.parse(a.settingsAt) ? b : a;
-  out.speed = s.speed; out.layout = s.layout; out.settingsAt = s.settingsAt;
+  out.speed = s.speed; out.settingsAt = s.settingsAt;
+  const l = Date.parse(b.layoutAt) > Date.parse(a.layoutAt) ? b : a;
+  out.layout = l.layout; out.layoutAt = l.layoutAt;
   for (const id of new Set([...Object.keys(a.books), ...Object.keys(b.books)])) {
     const x = a.books[id], y = b.books[id];
     out.books[id] = !x ? y : !y ? x : Date.parse(y.updatedAt) > Date.parse(x.updatedAt) ? y : x;

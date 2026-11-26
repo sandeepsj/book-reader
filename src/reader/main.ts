@@ -10,7 +10,7 @@ import { paragraphAnchors, type Anchor } from "../lib/figures.ts";
 import { Library, NotFound } from "../lib/library.ts";
 import { pageLine, pageOfWord } from "../lib/pages.ts";
 import { pageCount, pageOf } from "../lib/paging.ts";
-import { choseSettings, type Layout } from "../lib/store.ts";
+import { choseLayout, type Layout } from "../lib/store.ts";
 import { buildTimingIndex, wordAtTime, type FileTimeline, type TimingIndex } from "../lib/timing.ts";
 import { bookTotals, fmtDuration, totalsLine } from "../lib/totals.ts";
 import { Visitor, type Why } from "../lib/visitor.ts";
@@ -59,7 +59,7 @@ visitor.onDriveLost = (m) => banner(m);
 const wide = () => window.innerWidth >= 700;
 // Three layouts. "focus" is a scrolling layout with two extras while the narration plays: the line being read
 // stays at one height on the screen, and the other lines fade. A visitor who never chose gets it on a phone.
-let layout: Layout = choseSettings(visitor.data) ? visitor.data.layout : wide() ? "pages" : "focus";
+let layout: Layout = choseLayout(visitor.data) ? visitor.data.layout : "focus"; // Focus until the visitor picks another
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 function applyLayout() {
   document.body.dataset.layout = layout === "pages" ? "pages" : "scroll";

@@ -98,8 +98,11 @@ if (want("play")) {
 if (want("focus")) {
   const desk = await open("desktop", `read.html?book=${sample}`);
   await ready(desk);
-  check("focus: a new visitor on a wide screen starts in Pages", (await desk.inputValue("#layout-select")) === "pages");
-  await desk.selectOption("#layout-select", "focus");
+  check("focus: a new visitor on a wide screen starts in Focus", (await desk.inputValue("#layout-select")) === "focus");
+  await desk.selectOption("#speed", "1.25");
+  await desk.reload();
+  await ready(desk);
+  check("focus: changing only the speed keeps Focus", (await desk.inputValue("#layout-select")) === "focus");
   await desk.click("#btn-play");
   await desk.waitForFunction(() => (document.getElementById("audio") as HTMLAudioElement).currentTime > 40, null, { timeout: 90_000 });
   await shot(desk, `read-${sample}-desktop-focus`);
