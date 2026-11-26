@@ -1,0 +1,7 @@
+// Publishing: the built pages (dist/) as static files on Cloudflare. There is no Worker code; the site has no
+// server of its own.   npm run deploy
+{
+  "name": "book-reader",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./dist", "not_found_handling": "404-page" }
+}

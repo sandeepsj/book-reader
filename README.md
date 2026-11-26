@@ -26,6 +26,7 @@ Needs Node 22.
 | Build into `dist/` | `npm run build` |
 | Serve the build (port 5181) | `npm run preview` |
 | Unit tests and the guard test | `npm test` |
+| Publish | `npm run deploy` |
 | Browser check with screenshots | `npm run build && npm run preview`, then in another terminal `npm run smoke` |
 
 `npm run smoke` drives Google Chrome on this machine against the built site and the real library. Screenshots go to `shots/` (not in git).
@@ -66,19 +67,23 @@ Needs Node 22.
 
 No CPU mode, no start or pause of generation, no job lists, no monitor link, no token login, no call to the user's local services. `tests/forbidden.test.ts` builds the site and fails if any of these appear. It also checks that the only writes anywhere go to the visitor's own Google Drive.
 
-## Publishing (not done yet; the user does these steps)
+## Publishing
 
-Chosen: **Cloudflare**, the same account as the library. The built site is plain files with relative links, so GitHub Pages or Vercel would also work with no code change.
+| | |
+|---|---|
+| Live site | https://book-reader.sandeepsj0000.workers.dev |
+| Code | https://github.com/sandeepsj/book-reader (public) |
+| Host | Cloudflare, static files only, same account as the library (`wrangler.jsonc`) |
 
-1. Create a public GitHub repository named `book-reader` (no README, no licence file). Tell the book-reader session its address; it adds the remote and pushes `main` after you say yes.
-2. In the Cloudflare dashboard: Workers & Pages, Create, Import a repository, pick `book-reader`.
-3. Settings: build command `npm run build`, output folder `dist`. No environment variables.
-4. Deploy. The site gets an address like `book-reader.<account>.workers.dev`. Every push to `main` publishes again.
-5. Open the address and check: the shelf shows 6 books; a book plays; a video plays.
+To publish a change: commit, `git push`, then `npm run deploy` (builds, then uploads `dist/`). It uses the Cloudflare sign-in already on this machine. Afterwards check it with `BASE=https://book-reader.sandeepsj0000.workers.dev npm run smoke`.
+
+Publishing is by hand for now. To publish on every push instead, connect the GitHub repository in the Cloudflare dashboard (Workers & Pages, book-reader, Settings, Builds; build command `npm run build`, deploy command `npx wrangler deploy`).
+
+The built site is plain files with relative links, so it would also run on GitHub Pages or Vercel with no code change.
 
 ## Google sign-in (optional; the user does these steps)
 
-Do this after publishing, because Google needs the site's address.
+The site's address for the steps below is `https://book-reader.sandeepsj0000.workers.dev`.
 
 1. Go to console.cloud.google.com and create a project, for example "book-reader".
 2. APIs & Services, Library: enable "Google Drive API".
