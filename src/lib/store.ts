@@ -9,7 +9,8 @@ export interface Place {
   /** ISO time this place was set; the newer one wins when two copies meet. */
   updatedAt: string;
 }
-export type Layout = "pages" | "scroll";
+/** pages: two-page spread turned by hand. scroll: one long page. focus: the line being read stays at one height, the rest fades. */
+export type Layout = "pages" | "scroll" | "focus";
 export interface VisitorData {
   v: 1;
   books: Record<string, Place>;
@@ -33,7 +34,7 @@ export function sanitize(raw: unknown): VisitorData {
   if (!raw || typeof raw !== "object") return out;
   const r = raw as Record<string, unknown>;
   if (typeof r.speed === "number" && r.speed >= 0.25 && r.speed <= 4) out.speed = r.speed;
-  if (r.layout === "pages" || r.layout === "scroll") out.layout = r.layout;
+  if (r.layout === "pages" || r.layout === "scroll" || r.layout === "focus") out.layout = r.layout;
   if (isIso(r.settingsAt)) out.settingsAt = r.settingsAt;
   if (r.books && typeof r.books === "object") {
     for (const [id, p] of Object.entries(r.books as Record<string, unknown>)) {
@@ -48,6 +49,8 @@ export function sanitize(raw: unknown): VisitorData {
   }
   return out;
 }
+/** Has the visitor ever picked a speed or layout? (Until then the pages choose a default for the screen.) */
+export const choseSettings = (d: VisitorData): boolean => Date.parse(d.settingsAt) > 0;
 const isIso = (v: unknown): v is string => typeof v === "string" && !Number.isNaN(Date.parse(v));
 
 /** Two copies of the data (this browser's and Drive's): per book the newer place wins; so do the newer settings. */

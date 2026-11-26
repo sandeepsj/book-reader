@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DriveFile, FILE_NAME, savedToken } from "../src/lib/drive.ts";
-import { emptyData, KEY, merge, readLocal, same, sanitize, writeLocal, type KeyValue, type Place, type VisitorData } from "../src/lib/store.ts";
+import { choseSettings, emptyData, KEY, merge, readLocal, same, sanitize, writeLocal, type KeyValue, type Place, type VisitorData } from "../src/lib/store.ts";
 
 const mem = (): KeyValue & { map: Map<string, string> } => {
   const map = new Map<string, string>();
@@ -29,6 +29,9 @@ describe("position storage in the browser", () => {
     expect(d.speed).toBe(1);
     expect(d.layout).toBe("pages");
     expect(Object.keys(d.books)).toEqual(["ok"]);
+    expect(sanitize({ layout: "focus" }).layout).toBe("focus");
+    expect(choseSettings(emptyData())).toBe(false); // never chose: the page picks a layout for the screen
+    expect(choseSettings({ ...emptyData(), settingsAt: "2026-11-26T10:00:00.000Z" })).toBe(true);
     expect(sanitize(null)).toEqual(emptyData());
     expect(sanitize("text")).toEqual(emptyData());
   });

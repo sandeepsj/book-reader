@@ -15,6 +15,8 @@ Start here: [CLAUDE.md](CLAUDE.md), [the first requirement](docs/requirements/00
 
 Reader extras: `?mode=read` (text only), `?mode=listen` (the sentence shown large), `?narration=<id>`.
 
+The reader has three layouts: **Pages** (a spread turned by hand), **Scroll**, and **Focus**. In Focus, while the narration plays, the line being read stays at one height on the screen, the other lines fade, and the text scrolls by itself. Pausing or scrolling by hand shows everything again. New visitors get Focus on a phone and Pages on a wide screen; a chosen layout is remembered.
+
 ## Run it
 
 Needs Node 22.

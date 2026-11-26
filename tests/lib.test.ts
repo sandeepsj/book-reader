@@ -12,6 +12,7 @@ import { buildTimingIndex, lastStartAtOrBefore, wordAtTime } from "../src/lib/ti
 import { bookTotals, fmtDuration, totalsLine } from "../src/lib/totals.ts";
 import { ago, licenceLabel, placeSentence, readFraction, safeHttpUrl } from "../src/lib/words.ts";
 import { clothOf } from "../src/theme/cover.ts";
+import { anchorY, lineOf, scrollTarget } from "../src/reader/focus.ts";
 import { makeBook, makeTimings } from "./fixtures/book.ts";
 
 describe("word ids", () => {
@@ -153,5 +154,26 @@ describe("Ask", () => {
     const q = decodeURIComponent(url.split("?q=")[1]);
     expect(q).toContain('"A Made-up Book" by Nobody, in "The Lamp"');
     expect(q).toContain("A lamp stood on the desk.");
+  });
+});
+
+describe("focus view: the line being read", () => {
+  // three lines of text, 30 px apart: 3 words, 4 words, 2 words
+  const centres = [100, 100, 100, 130, 130, 131, 130, 160, 160];
+  it("finds the words that share the current word's line", () => {
+    expect(lineOf(centres, 0, 8)).toEqual({ first: 0, last: 2 });
+    expect(lineOf(centres, 4, 8)).toEqual({ first: 3, last: 6 });
+    expect(lineOf(centres, 8, 8)).toEqual({ first: 7, last: 8 });
+    expect(lineOf([50], 0, 8)).toEqual({ first: 0, last: 0 });
+  });
+  it("does not reach into the next line, however short the line", () => {
+    expect(lineOf([100, 130, 160], 1, 8)).toEqual({ first: 1, last: 1 });
+  });
+  it("keeps the line at a fixed share of the reading area", () => {
+    expect(anchorY(100, 700)).toBe(328); // 38% of the way from the top bar to the player bar
+    expect(anchorY(100, 50)).toBe(100); // no room: just under the top bar
+    expect(scrollTarget(358, 1000, 328)).toBe(1030); // the line is 30 px low: scroll 30 px
+    expect(scrollTarget(328, 1000, 328)).toBe(1000); // already there
+    expect(scrollTarget(100, 0, 328)).toBe(0); // can't scroll above the top
   });
 });

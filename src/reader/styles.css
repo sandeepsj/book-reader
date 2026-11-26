@@ -67,7 +67,7 @@ body { font-family: var(--sans); }
 
 /* ---------- modes ---------- */
 body[data-mode="read"] .controls #btn-back, body[data-mode="read"] .controls #btn-fwd, body[data-mode="read"] .controls #btn-play, body[data-mode="read"] .controls #speed, body[data-mode="read"] .controls .seek { display: none; }
-body[data-mode="listen"] .reader, body[data-mode="listen"] #layout-toggle, body[data-mode="listen"] .page-info { display: none !important; }
+body[data-mode="listen"] .reader, body[data-mode="listen"] #layout-select, body[data-mode="listen"] .page-info { display: none !important; }
 .now { max-width: 40rem; margin: 0 auto; padding: 12vh 24px 0; text-align: center; font-family: var(--serif); }
 .now-chapter { color: var(--gilt); font-style: italic; font-size: 1rem; margin-bottom: 2rem; }
 .now-sentence { font-size: clamp(1.3rem, 3.2vw, 2rem); line-height: 1.5; min-height: 6em; }
@@ -249,5 +249,20 @@ body[data-layout="pages"] .text:has(.loading) { column-count: 1; }
   .top-tools { flex-wrap: wrap; min-width: 0; }
   .top-tools #chapter-select { flex: 1 1 60%; max-width: none; }
   .top-tools #mode-select, .top-tools #narration-select { flex: 1 1 6em; max-width: none; }
+  .top-tools #layout-select { flex: 0 1 5.6em; }
 }
 .toc-list button { border-radius: 0; }
+
+/* ---------- focus view: the line being read stays at one height; while playing, the other lines fade ---------- */
+/* room above the first line and below the last, so both can reach that height */
+body[data-focus] .reader { padding-top: 30vh; padding-bottom: 62vh; }
+.text, .text .w, .text .fig img, .text table, .text .ipic { transition: color .28s ease, opacity .28s ease, background-color .12s; }
+/* faded by colour, so the words on the line can take their full colour back (opacity on a block can't be undone inside it) */
+body[data-dim] .text { color: color-mix(in srgb, var(--fg) 34%, transparent); }
+body[data-dim] .text .w.on-line { color: var(--fg); }
+body[data-dim] .text .fig:not(.now) img, body[data-dim] .text table, body[data-dim] .text .ipic { opacity: .34; }
+body[data-dim] .text .mark, body[data-dim] .text aside.note::before { opacity: .45; }
+body[data-dim] .page-info { display: none; }
+@media (prefers-reduced-motion: reduce) { .text, .text .w, .text .fig img, .text table, .text .ipic { transition: none; } }
+/* wide screens: the pickers must not squeeze the book's title */
+@media (min-width: 561px) { .top-tools #narration-select { max-width: 13rem; } .book-meta { min-width: 12rem; } }

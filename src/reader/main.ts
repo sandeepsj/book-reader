@@ -10,11 +10,12 @@ import { paragraphAnchors, type Anchor } from "../lib/figures.ts";
 import { Library, NotFound } from "../lib/library.ts";
 import { pageLine, pageOfWord } from "../lib/pages.ts";
 import { pageCount, pageOf } from "../lib/paging.ts";
-import type { Layout } from "../lib/store.ts";
+import { choseSettings, type Layout } from "../lib/store.ts";
 import { buildTimingIndex, wordAtTime, type FileTimeline, type TimingIndex } from "../lib/timing.ts";
 import { bookTotals, fmtDuration, totalsLine } from "../lib/totals.ts";
 import { Visitor, type Why } from "../lib/visitor.ts";
 import { ICON, paintIcons } from "../theme/icons.ts";
+import { anchorY, lineOf, scrollTarget } from "./focus.ts";
 import { renderChapter, type RenderedChapter } from "./render.ts";
 import { SeekBar } from "./seekbar.ts";
 
@@ -30,7 +31,7 @@ const el = {
   play: $<HTMLButtonElement>("btn-play"), back10: $<HTMLButtonElement>("btn-back"), fwd10: $<HTMLButtonElement>("btn-fwd"),
   speed: $<HTMLSelectElement>("speed"), time: $("time"), audio: $<HTMLAudioElement>("audio"), askBtn: $<HTMLButtonElement>("btn-ask"),
   home: $<HTMLAnchorElement>("home"), credits: $<HTMLAnchorElement>("credits"), modeSel: $<HTMLSelectElement>("mode-select"),
-  narrSel: $<HTMLSelectElement>("narration-select"), layoutBtn: $<HTMLButtonElement>("layout-toggle"),
+  narrSel: $<HTMLSelectElement>("narration-select"), layoutSel: $<HTMLSelectElement>("layout-select"),
   text: $("text"), now: $("now"), nowChapter: $("now-chapter"), nowSentence: $("now-sentence"), nowFigure: $("now-figure"), notePop: $("note-pop"),
   toc: $("toc"), tocBtn: $<HTMLButtonElement>("toc-btn"), tocClose: $<HTMLButtonElement>("toc-close"), tocList: $<HTMLOListElement>("toc-list"), tocCount: $("toc-count"),
   pageInfo: $("page-info"),
@@ -56,11 +57,20 @@ el.modeSel.addEventListener("change", () => {
 const visitor = new Visitor();
 visitor.onDriveLost = (m) => banner(m);
 const wide = () => window.innerWidth >= 700;
-let layout: Layout = visitor.data.layout;
+// Three layouts. "focus" is a scrolling layout with two extras while the narration plays: the line being read
+// stays at one height on the screen, and the other lines fade. A visitor who never chose gets it on a phone.
+let layout: Layout = choseSettings(visitor.data) ? visitor.data.layout : wide() ? "pages" : "focus";
+const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 function applyLayout() {
-  document.body.dataset.layout = layout;
-  el.layoutBtn.textContent = layout === "pages" ? "Scroll" : "Pages";
-  el.layoutBtn.title = layout === "pages" ? "Switch to scrolling" : "Switch to pages";
+  document.body.dataset.layout = layout === "pages" ? "pages" : "scroll";
+  if (layout === "focus") document.body.dataset.focus = "1"; else delete document.body.dataset.focus;
+  el.layoutSel.value = layout;
+  if (layout !== "focus") setDim(false);
+}
+/** Fade every line but the one being read (focus layout, while playing and not while the visitor scrolls). */
+function setDim(on: boolean) {
+  if (on === (document.body.dataset.dim === "1")) return;
+  if (on) document.body.dataset.dim = "1"; else delete document.body.dataset.dim;
 }
 applyLayout();
 
@@ -139,6 +149,7 @@ function showChapter(ci: number) {
   viewChapter = ci;
   rendered = renderChapter(el.text, book.chapters[ci], { imageUrl });
   curSpan = curSentSpan = undefined;
+  lineSpans = []; lineKey = "";
   el.chapterSel.value = String(ci);
   el.back.hidden = ci === posChapter;
   if (!el.toc.hidden) markToc();
@@ -187,7 +198,43 @@ function pageOfSpan(span: HTMLElement): number {
 /** Bring a word into view: the page it is on, or scroll to it. */
 function reveal(span: HTMLElement, smooth = true) {
   if (layout === "pages") { const k = pageOfSpan(span); if (k !== page) setPage(k, smooth); }
+  else if (layout === "focus") toAnchor(span, smooth);
   else span.scrollIntoView({ block: "center", behavior: smooth ? "smooth" : "auto" });
+}
+
+// ---------- focus view: the line being read keeps its height on the screen ----------
+let lineSpans: HTMLElement[] = []; // the words on the line being read
+let lineKey = ""; // first-last word index of that line
+const LINE_REACH = 30; // words looked at on each side of the current word (a line never holds more)
+const focusAnchor = () => anchorY(el.top.getBoundingClientRect().bottom, el.controls.getBoundingClientRect().top);
+function toAnchor(span: HTMLElement, smooth: boolean) {
+  const r = span.getBoundingClientRect();
+  const top = scrollTarget(r.top + r.height / 2, window.scrollY, focusAnchor());
+  if (Math.abs(top - window.scrollY) < 2) return;
+  window.scrollTo({ top, behavior: smooth && !reducedMotion() ? "smooth" : "auto" });
+}
+/** Mark the words that share the current word's line, and bring that line to the anchor. */
+function focusLine(i: number, span: HTMLElement, follow: boolean) {
+  if (!rendered) return;
+  const from = Math.max(rendered.first, i - LINE_REACH), to = Math.min(rendered.last, i + LINE_REACH);
+  const spans: (HTMLElement | undefined)[] = [], centres: number[] = [];
+  let h = 0;
+  for (let k = from; k <= to; k++) {
+    const sp = rendered.span(k), r = sp?.getBoundingClientRect();
+    spans.push(sp);
+    // a word that is not drawn (inside a formula) takes its neighbour's place so it never breaks the line
+    centres.push(r && (r.width || r.height) ? r.top + r.height / 2 : centres[centres.length - 1] ?? NaN);
+    if (k === i && r) h = r.height;
+  }
+  const { first, last } = lineOf(centres, i - from, Math.max(4, h * 0.45));
+  const key = `${from + first}-${from + last}`;
+  if (key !== lineKey) {
+    lineKey = key;
+    for (const sp of lineSpans) sp.classList.remove("on-line");
+    lineSpans = [...new Set(spans.slice(first, last + 1).filter((x): x is HTMLElement => !!x))];
+    for (const sp of lineSpans) sp.classList.add("on-line");
+  }
+  if (follow) toAnchor(span, true);
 }
 /** The visitor turns a page; past the chapter's ends it opens the next or previous chapter. */
 function turn(d: 1 | -1) {
@@ -208,12 +255,13 @@ function placeFromView() {
   highlight(i, false);
   savePlace("event");
 }
-el.layoutBtn.addEventListener("click", () => {
-  layout = layout === "pages" ? "scroll" : "pages";
+el.layoutSel.addEventListener("change", () => {
+  layout = el.layoutSel.value as Layout;
   visitor.setLayout(layout);
   applyLayout();
   if (layout === "pages") layoutPages();
   else { el.text.style.transform = ""; }
+  if (layout === "focus" && curSpan) { focusLine(curI, curSpan, false); setDim(isPlaying()); }
   if (curSpan) reveal(curSpan, false);
   viewMoved();
 });
@@ -256,7 +304,11 @@ window.addEventListener("scroll", () => {
     if (performance.now() - lastUserScroll < 1500) placeFromView(); // only a scroll the visitor made
   }, 150);
 }, { capture: true, passive: true });
-window.addEventListener("resize", () => { if (layout === "pages" && book) { layoutPages(); if (curSpan && viewChapter === posChapter) reveal(curSpan, false); } });
+window.addEventListener("resize", () => {
+  if (!book) return;
+  if (layout === "pages") { layoutPages(); if (curSpan && viewChapter === posChapter) reveal(curSpan, false); }
+  else if (layout === "focus" && curSpan) { lineKey = ""; focusLine(curI, curSpan, false); if (isPlaying()) toAnchor(curSpan, false); }
+});
 // tap empty space in the outer fifths, or swipe, to turn (a tap on a word always selects the word)
 el.reader.addEventListener("click", (e) => {
   if (layout !== "pages" || !book || (e.target as HTMLElement).closest(".w, .mark, .note-pop, a")) return;
@@ -293,7 +345,8 @@ function highlight(i: number, scroll: boolean) {
     }
   }
   reachFigure(i);
-  if (scroll && span) autoScroll(span);
+  if (layout === "focus" && span) focusLine(i, span, scroll && isPlaying() && performance.now() - lastUserScroll >= USER_SCROLL_PAUSE_MS);
+  else if (scroll && span) autoScroll(span);
 }
 
 function autoScroll(span: HTMLElement) {
@@ -307,6 +360,7 @@ for (const ev of ["wheel", "touchmove", "keydown"] as const) {
   window.addEventListener(ev, (e) => {
     if (ev === "keydown" && !["PageUp", "PageDown", "ArrowUp", "ArrowDown", "Home", "End"].includes((e as KeyboardEvent).key)) return;
     lastUserScroll = performance.now();
+    setDim(false); // the visitor is looking around: show everything, and let the text rest (it follows again after 4 s)
   }, { passive: true });
 }
 
@@ -386,6 +440,10 @@ function tick() {
   if (f) {
     const w = wordAtTime(f, el.audio.currentTime);
     if (w && w.i !== curI) highlight(w.i, viewChapter === posChapter);
+    if (layout === "focus" && viewChapter === posChapter && document.body.dataset.dim !== "1" && performance.now() - lastUserScroll >= USER_SCROLL_PAUSE_MS) {
+      setDim(true); // the visitor stopped scrolling: back to the line being read
+      if (curSpan) toAnchor(curSpan, true);
+    }
     if (performance.now() - lastSave >= SAVE_EVERY_MS) savePlace("tick");
     renderSeek();
   }
@@ -394,11 +452,13 @@ function tick() {
 
 el.audio.addEventListener("play", () => {
   setPlayIcon(true);
+  if (layout === "focus" && viewChapter === posChapter) { lastUserScroll = -Infinity; setDim(true); if (curSpan) { focusLine(curI, curSpan, false); toAnchor(curSpan, true); } }
   if (!rafId) rafId = requestAnimationFrame(tick);
   if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "playing";
 });
 el.audio.addEventListener("pause", () => {
   setPlayIcon(false);
+  setDim(false);
   if (el.audio.ended) return; // handled by "ended"
   savePlace("event");
   if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "paused";

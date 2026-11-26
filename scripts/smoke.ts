@@ -82,8 +82,10 @@ if (want("play")) {
   await page.click("#toc-btn");
   await shot(page, `read-${sample}-phone-contents`);
   await page.keyboard.press("Escape");
-  await page.click("#layout-toggle");
-  check("layout: scrolling view", (await page.evaluate(() => document.body.dataset.layout)) === "scroll");
+  await page.selectOption("#layout-select", "pages");
+  await page.reload();
+  await ready(page);
+  check("layout: a chosen layout is kept", (await page.inputValue("#layout-select")) === "pages" && (await page.evaluate(() => document.body.dataset.layout)) === "pages");
   // home now shows the place
   const home = await page.context().newPage();
   await home.goto(`${BASE}/`);
@@ -91,6 +93,40 @@ if (want("play")) {
   check("home: the book read last comes first, with its place", (await home.locator(".book.lead .where").innerText()).includes("page"), await home.locator(".book.lead .where").innerText());
   await home.screenshot({ path: `${OUT}/home-phone-after-reading.png` });
   await page.context().close();
+}
+
+if (want("focus")) {
+  const desk = await open("desktop", `read.html?book=${sample}`);
+  await ready(desk);
+  check("focus: a new visitor on a wide screen starts in Pages", (await desk.inputValue("#layout-select")) === "pages");
+  await desk.selectOption("#layout-select", "focus");
+  await desk.click("#btn-play");
+  await desk.waitForFunction(() => (document.getElementById("audio") as HTMLAudioElement).currentTime > 40, null, { timeout: 90_000 });
+  await shot(desk, `read-${sample}-desktop-focus`);
+  await desk.context().close();
+
+  for (const scheme of ["dark", "light"] as const) {
+    const page = await open("phone", `read.html?book=${sample}`, scheme);
+    await ready(page);
+    check(`focus ${scheme}: a new visitor on a phone starts in Focus`, (await page.inputValue("#layout-select")) === "focus");
+    const colour = (sel: string) => page.evaluate((s) => { const e = document.querySelector(s); return e ? getComputedStyle(e).color : ""; }, sel);
+    const full = await colour(".text .w.cur");
+    await page.click("#btn-play");
+    await page.waitForFunction(() => (document.getElementById("audio") as HTMLAudioElement).currentTime > 30, null, { timeout: 90_000 });
+    // where the marked word sits, sampled over 20 seconds of playing
+    const ys: number[] = [];
+    for (let k = 0; k < 20; k++) { await page.waitForTimeout(1000); ys.push(await page.evaluate(() => { const r = document.querySelector(".w.cur")!.getBoundingClientRect(); return r.top + r.height / 2; })); }
+    const spread = Math.max(...ys) - Math.min(...ys);
+    const lineHeight = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector(".reader")!).lineHeight));
+    check(`focus ${scheme}: the line being read keeps its height`, spread <= lineHeight * 1.2, `moved ${spread.toFixed(0)} px over 20 s; a line is ${lineHeight.toFixed(0)} px; sits at ${Math.round(ys[ys.length - 1])} px of 844`);
+    const lit = await colour(".text .w.on-line"), far = await colour(".text p:last-child .w:last-child");
+    check(`focus ${scheme}: the line is bright and the others faded`, lit === full && far !== full, `line ${lit}, others ${far}`);
+    await shot(page, `read-${sample}-phone-focus-${scheme}`);
+    await page.click("#btn-play"); // pause
+    await page.waitForTimeout(600);
+    check(`focus ${scheme}: paused, everything is bright again`, (await colour(".text p:last-child .w:last-child")) === full);
+    await page.context().close();
+  }
 }
 
 const filmed = library.books.find((b) => b.hasVideos)?.id;

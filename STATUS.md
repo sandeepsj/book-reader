@@ -13,6 +13,7 @@ Kept current by this repo's session. Others read it; only this repo's session wr
 |---|---|
 | Home: 6 books with covers, author, licence, progress ribbon | `npm run smoke`; screenshots at 390 px and 1280 px |
 | Reader: text, narration, word marked in step, play/pause, speed, seek, chapters, pictures, narration picker | `npm run smoke` on all 6 books; play, seek, 1.5x, reload lands on the same word (relativity) |
+| Focus layout: the line being read keeps its height (moved 1 px in 20 s of playing), other lines fade, pause restores them; default on phones | `npm run smoke`; screenshots at 390 px (light and dark) and 1280 px |
 | Capital (43 MB text) opens and shows its first word | `npm run smoke` |
 | Watch: video with narration alongside, captions from the library | `npm run smoke` on for-humans-to-know: picture and sound within 0.05 s |
 | Credits: licence and source per book, "computer generated" beside such narrations, non-commercial note | `npm run smoke` |
@@ -20,7 +21,7 @@ Kept current by this repo's session. Others read it; only this repo's session wr
 | A book that is not in the library says so | `npm run smoke` |
 | The pages only send GET requests, only to the site and the library | `npm run smoke` (239 requests) |
 | No generation controls or local-service calls in the built pages | `npm test` (`tests/forbidden.test.ts`) |
-| Sync, position storage, joining with Drive, Drive file calls (against a stand-in) | `npm test` (47 tests) |
+| Sync, position storage, joining with Drive, Drive file calls (against a stand-in) | `npm test` (50 tests) |
 
 ## Not checked yet
 
