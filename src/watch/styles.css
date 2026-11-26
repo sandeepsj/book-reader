@@ -1,0 +1,95 @@
+:root {
+  /* "Bookcloth & gilt" on the big screen: the room is library green; cards are a gilt-stamped plate on cloth */
+  --night: #13201F; --cloth: #23413A; --deep: #162B26; --parchment: #E8E3D5; --muted: #9AA8A2;
+  --gilt: #C9A54A; --gilt-hi: #EAD08A; --oxblood: #8E2F3C;
+  --serif: "Literata Variable", "Literata", Georgia, serif; --sans: "Instrument Sans Variable", "Instrument Sans", system-ui, sans-serif;
+  color-scheme: dark;
+}
+html, body { margin: 0; height: 100%; background: #000; color: var(--parchment); font: 16px/1.4 var(--sans); overflow: hidden; }
+video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+video[hidden] { display: none; }
+:focus-visible { outline: 2px solid var(--gilt); outline-offset: 3px; }
+
+/* card: shown before Start and wherever there is no video. Woven cloth, a stamped frame, gilt type. */
+.card { position: fixed; inset: 0; display: grid; place-items: center; padding: 6vh 8vw;
+  background:
+    repeating-linear-gradient(0deg, rgb(255 255 255 / .02) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgb(0 0 0 / .1) 0 1px, transparent 1px 3px),
+    radial-gradient(120vh 90vh at 50% 40%, var(--cloth), var(--deep)); }
+.card[hidden] { display: none; }
+.plate { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1.6vh; text-align: center;
+  padding: 7vh 7vw; max-width: 70rem; }
+.plate::before { content: ""; position: absolute; inset: 0; border: 1px solid rgb(201 165 74 / .5); outline: 1px solid rgb(201 165 74 / .22); outline-offset: 6px; pointer-events: none; }
+.card-title { font: 600 clamp(1.8rem, 5vw, 4.4rem)/1.12 var(--serif); text-wrap: balance;
+  background: linear-gradient(170deg, var(--gilt-hi), var(--gilt) 45%, #9C7B2E); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.card-rule { display: block; width: 8vw; height: 1px; margin-top: 1.4vh; background: rgb(201 165 74 / .7); }
+.card-sub { font: italic 400 clamp(1rem, 2vw, 1.6rem)/1.4 var(--serif); color: var(--parchment); opacity: .85; text-wrap: balance; }
+.start { margin-top: 3vh; font: 500 clamp(1rem, 1.8vw, 1.35rem) var(--sans); padding: .8em 2.2em; border-radius: 999px; border: 0;
+  background: var(--oxblood); color: #F7ECE8; cursor: pointer; }
+.start:hover { background: #A13846; }
+
+/* controls: a quiet bar that fades while playing */
+.controls { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 10px;
+  width: max-content; max-width: 94vw; box-sizing: border-box;
+  padding: 10px 16px; border-radius: 16px; background: rgb(19 32 31 / .86); backdrop-filter: blur(8px); border: 1px solid rgb(201 165 74 / .2);
+  transition: opacity .4s; z-index: 3; }
+.controls.idle { opacity: 0; pointer-events: none; }
+.controls .row { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.controls .time:empty { display: none; }
+/* where you are in the book: "Page 124 of 366", above the seek line */
+.controls .page { text-align: center; font: 600 1.1rem/1.2 var(--sans, sans-serif); color: var(--gilt-hi); font-variant-numeric: tabular-nums; }
+.controls .page[hidden] { display: none; }
+/* seek line: elapsed in gilt, a thumb; click to jump, drag to scrub (the jump happens on release) */
+.seek { display: flex; align-items: center; gap: 12px; min-width: min(44rem, 88vw); font-variant-numeric: tabular-nums; color: var(--muted); }
+.seek[hidden] { display: none; }
+.seek-now, .seek-left { min-width: 3.6em; font-size: .95rem; }
+.seek-now { text-align: right; color: var(--parchment); }
+.seek-track { position: relative; flex: 1; height: 28px; cursor: pointer; touch-action: none; border-radius: 6px; }
+.seek-track::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 6px; margin-top: -3px; border-radius: 3px; background: rgb(232 227 213 / .18); }
+.seek-fill { position: absolute; left: 0; top: 50%; height: 6px; margin-top: -3px; border-radius: 3px; width: calc(var(--f, 0) * 100%); background: linear-gradient(90deg, var(--gilt), var(--gilt-hi)); }
+.seek-thumb { position: absolute; top: 50%; left: calc(var(--f, 0) * 100%); width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--gilt-hi); box-shadow: 0 0 0 3px rgb(19 32 31 / .9); transition: transform .12s; }
+.seek-track:hover .seek-thumb, .seek.dragging .seek-thumb { transform: scale(1.25); }
+.seek-bubble { position: absolute; bottom: 30px; left: calc(var(--f, 0) * 100%); transform: translateX(-50%); padding: 4px 10px; border-radius: 8px; white-space: nowrap;
+  background: var(--night); border: 1px solid rgb(201 165 74 / .4); color: var(--parchment); font-size: .95rem; display: none; }
+.seek.dragging .seek-bubble { display: block; }
+.controls[hidden] { display: none; }
+.controls button, .controls select { font: inherit; color: inherit; background: none; border: 1px solid rgb(201 165 74 / .25); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+.controls select { border-radius: 8px; background: var(--night); max-width: 28vw; }
+.controls .play { width: 46px; height: 46px; padding: 0; background: var(--gilt); color: var(--night); border-color: var(--gilt); }
+.controls .time { font-variant-numeric: tabular-nums; color: var(--muted); min-width: 7.5em; text-align: center; }
+.toast { position: fixed; left: 50%; top: 28px; transform: translateX(-50%); padding: 10px 18px; border-radius: 10px;
+  background: var(--night); border: 1px solid rgb(201 165 74 / .4); color: var(--parchment); }
+body.idle { cursor: none; }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+a { color: inherit; }
+
+/* line icons in the bar */
+.controls button, .controls a.btn { display: inline-grid; place-items: center; text-decoration: none; }
+.controls .ico { width: 40px; height: 40px; padding: 0; border-radius: 50%; }
+.controls a.btn { border: 1px solid rgb(201 165 74 / .25); }
+.controls svg { width: 21px; height: 21px; display: block; }
+.controls .play svg { width: 24px; height: 24px; }
+.controls button:hover, .controls a.btn:hover { border-color: var(--gilt); }
+.controls button[aria-pressed="true"] { background: rgb(201 165 74 / .18); border-color: var(--gilt); color: var(--gilt-hi); }
+.controls .sep { width: 1px; height: 22px; background: rgb(201 165 74 / .2); }
+.controls #part { max-width: min(20rem, 60vw); }
+@media (max-width: 560px) { .controls { bottom: 10px; padding: 8px 10px; } .controls .row { gap: 6px; } .controls .sep { display: none; } .seek { min-width: 0; width: 88vw; } }
+
+/* the card's second way out (a book without videos, the end of the videos) */
+.card .start { text-decoration: none; display: inline-block; }
+.card .quiet { margin-top: 1vh; font: italic 400 1rem var(--serif); color: var(--parchment); opacity: .8; }
+
+/* captions from the library's file (off by default: the videos carry their own, at the bottom) */
+.captions { position: fixed; z-index: 2; top: max(3vh, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: max-content; max-width: 92vw;
+  padding: .35em .8em; border-radius: 8px; background: rgb(19 32 31 / .88); border: 1px solid rgb(201 165 74 / .25); color: var(--parchment);
+  font: 500 clamp(.95rem, 2vw, 1.5rem)/1.35 var(--sans); text-align: center; text-wrap: balance; pointer-events: none; }
+/* phones: the video picker on its own row, then the player's buttons, then the ways out */
+@media (max-width: 560px) {
+  .controls { width: 94vw; }
+  .controls #part { order: -2; flex: 1 1 100%; width: 100%; min-width: 0; max-width: 100%; }
+  .controls .row { width: 100%; }
+  .controls .sep { display: block; order: 1; flex: 0 0 100%; width: auto; height: 0; background: none; }
+  .controls #home, .controls #full, .controls #read, .controls #credits { order: 2; }
+}

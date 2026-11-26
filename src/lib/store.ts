@@ -1,0 +1,75 @@
+// A visitor's own data: where they are in each book, and their speed and layout. It lives in this browser
+// (localStorage) and, if they sign in, in one small JSON file in their own Google Drive. Nothing is sent to us.
+
+export interface Place {
+  wordId: string;
+  wordIndex: number;
+  bookVersion: number;
+  narration?: string;
+  /** ISO time this place was set; the newer one wins when two copies meet. */
+  updatedAt: string;
+}
+export type Layout = "pages" | "scroll";
+export interface VisitorData {
+  v: 1;
+  books: Record<string, Place>;
+  speed: number;
+  layout: Layout;
+  /** ISO time speed/layout were last changed. */
+  settingsAt: string;
+}
+
+export const KEY = "book-reader.v1";
+export const SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2];
+const EPOCH = "1970-01-01T00:00:00.000Z";
+
+export function emptyData(): VisitorData {
+  return { v: 1, books: {}, speed: 1, layout: "pages", settingsAt: EPOCH };
+}
+
+/** Anything read from storage or Drive is checked field by field; what doesn't fit is dropped. */
+export function sanitize(raw: unknown): VisitorData {
+  const out = emptyData();
+  if (!raw || typeof raw !== "object") return out;
+  const r = raw as Record<string, unknown>;
+  if (typeof r.speed === "number" && r.speed >= 0.25 && r.speed <= 4) out.speed = r.speed;
+  if (r.layout === "pages" || r.layout === "scroll") out.layout = r.layout;
+  if (isIso(r.settingsAt)) out.settingsAt = r.settingsAt;
+  if (r.books && typeof r.books === "object") {
+    for (const [id, p] of Object.entries(r.books as Record<string, unknown>)) {
+      if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id) || !p || typeof p !== "object") continue;
+      const q = p as Record<string, unknown>;
+      if (typeof q.wordId !== "string" || !Number.isInteger(q.wordIndex) || (q.wordIndex as number) < 0 || !isIso(q.updatedAt)) continue;
+      out.books[id] = {
+        wordId: q.wordId, wordIndex: q.wordIndex as number, bookVersion: Number.isInteger(q.bookVersion) ? (q.bookVersion as number) : 1,
+        ...(typeof q.narration === "string" ? { narration: q.narration } : {}), updatedAt: q.updatedAt,
+      };
+    }
+  }
+  return out;
+}
+const isIso = (v: unknown): v is string => typeof v === "string" && !Number.isNaN(Date.parse(v));
+
+/** Two copies of the data (this browser's and Drive's): per book the newer place wins; so do the newer settings. */
+export function merge(a: VisitorData, b: VisitorData): VisitorData {
+  const out = emptyData();
+  const s = Date.parse(b.settingsAt) > Date.parse(a.settingsAt) ? b : a;
+  out.speed = s.speed; out.layout = s.layout; out.settingsAt = s.settingsAt;
+  for (const id of new Set([...Object.keys(a.books), ...Object.keys(b.books)])) {
+    const x = a.books[id], y = b.books[id];
+    out.books[id] = !x ? y : !y ? x : Date.parse(y.updatedAt) > Date.parse(x.updatedAt) ? y : x;
+  }
+  return out;
+}
+
+export const same = (a: VisitorData, b: VisitorData): boolean => JSON.stringify(canon(a)) === JSON.stringify(canon(b));
+const canon = (d: VisitorData) => ({ ...d, books: Object.fromEntries(Object.entries(d.books).sort(([x], [y]) => (x < y ? -1 : 1))) });
+
+export interface KeyValue { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void }
+
+export function readLocal(storage: KeyValue | null): VisitorData {
+  try { return sanitize(JSON.parse(storage?.getItem(KEY) ?? "null")); } catch { return emptyData(); }
+}
+export function writeLocal(storage: KeyValue | null, data: VisitorData): void {
+  try { storage?.setItem(KEY, JSON.stringify(data)); } catch { /* private mode or full: the place is kept for this visit only */ }
+}

@@ -2,8 +2,42 @@
 
 Kept current by this repo's session. Others read it; only this repo's session writes it.
 
-- **Format version used:** none yet
-- **Works now:** nothing yet
-- **In progress:**
-- **Waiting on:**
-- **Last updated:**
+- **Format version used:** `format-v1` (book-library commit `b05009b`, see `src/format/FORMAT_PIN`)
+- **Library read:** `https://book-library.sandeepsj0000.workers.dev` (set in `public/config.json`)
+- **Last updated:** 2026-11-26
+
+## Works now (checked)
+
+| What | How it was checked |
+|---|---|
+| Home: 6 books with covers, author, licence, progress ribbon | `npm run smoke`; screenshots at 390 px and 1280 px |
+| Reader: text, narration, word marked in step, play/pause, speed, seek, chapters, pictures, narration picker | `npm run smoke` on all 6 books; play, seek, 1.5x, reload lands on the same word (relativity) |
+| Capital (43 MB text) opens and shows its first word | `npm run smoke` |
+| Watch: video with narration alongside, captions from the library | `npm run smoke` on for-humans-to-know: picture and sound within 0.05 s |
+| Credits: licence and source per book, "computer generated" beside such narrations, non-commercial note | `npm run smoke` |
+| A book that is not in the library says so | `npm run smoke` |
+| The pages only send GET requests, only to the site and the library | `npm run smoke` (239 requests) |
+| No generation controls or local-service calls in the built pages | `npm test` (`tests/forbidden.test.ts`) |
+| Sync, position storage, joining with Drive, Drive file calls (against a stand-in) | `npm test` (47 tests) |
+
+## Not checked yet
+
+| What | Why |
+|---|---|
+| Google sign-in against real Google | Needs the user's OAuth client id (README, "Google sign-in") |
+| Formulas drawn with KaTeX | No public book has transcribed formulas; the code is carried over from smart-reader unchanged |
+| A real phone and Safari | Checked in Chrome at phone width only |
+| The home library server (`?library=http://127.0.0.1:4321`) | It was not running |
+
+## Waiting on
+
+- **The user:** a GitHub repository for this repo, then the Cloudflare project (README, "Publishing").
+- **The user:** a Google OAuth client id, if Drive sync is wanted (README, "Google sign-in").
+- **The user:** the site's name. The pages say "Book Reader" for now.
+- **The user:** a contact for licence or takedown questions, if one should be shown on the credits page.
+
+## Next
+
+1. Push and publish once the repository exists.
+2. Set `googleClientId`, then check sign-in on the published address.
+3. Possible request to book-library for `format-v2`: the text split by chapter, so a large book does not load in one 43 MB piece.

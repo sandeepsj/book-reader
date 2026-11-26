@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#13201F" />
+  <meta name="description" content="Free books to read, listen to and watch. Non-commercial." />
+  <title>Book Reader</title>
+  <link rel="stylesheet" href="./src/home/styles.css" />
+</head>
+<body>
+  <header class="mast">
+    <a class="wordmark" href="./">Book Reader</a>
+    <nav aria-label="Site"><a id="nav-credits" href="./credits.html">Credits and licences</a></nav>
+  </header>
+  <div id="banner" class="banner" role="alert" hidden></div>
+  <main id="shelf" class="shelf"><p class="shelf-note">Opening the library…</p></main>
+  <section id="keep" class="keep" aria-label="Keeping your place" hidden>
+    <p id="keep-text"></p>
+    <button id="keep-in" type="button"><span data-icon="drive"></span>Keep my place in Google Drive</button>
+    <button id="keep-out" type="button" class="plain" hidden>Sign out</button>
+  </section>
+  <footer class="foot">
+    <p>This site is free and non-commercial: no adverts, no accounts, nothing for sale. Each book is shared under its own licence.</p>
+    <p>We keep nothing about you. Your place in each book stays in this browser. <a id="foot-credits" href="./credits.html">Credits, licences and privacy</a></p>
+  </footer>
+  <script type="module" src="./src/home/main.ts"></script>
+</body>
+</html>

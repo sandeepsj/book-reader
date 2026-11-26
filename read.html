@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Book Reader</title>
+  <link rel="stylesheet" href="./src/reader/styles.css" />
+</head>
+<body>
+  <header class="top">
+    <a id="home" class="home" href="./" title="Back to the shelf" aria-label="Back to the shelf" data-icon="shelf"></a>
+    <div class="book-meta">
+      <div id="book-title" class="book-title">Opening the book…</div>
+      <div id="book-author" class="book-author"></div>
+      <div id="book-totals" class="book-totals"></div>
+    </div>
+    <div class="top-tools">
+      <button id="toc-btn" class="icon toc-btn" type="button" title="Contents" aria-label="Contents" aria-expanded="false" aria-controls="toc" data-icon="contents"></button>
+      <select id="chapter-select" aria-label="Chapter"></select>
+      <select id="mode-select" aria-label="Mode" title="How to read">
+        <option value="both">Read and listen</option><option value="read">Read</option><option value="listen">Listen</option>
+      </select>
+      <select id="narration-select" aria-label="Narration" title="Whose voice reads it" hidden></select>
+      <button id="layout-toggle" class="icon" type="button" title="Pages or scrolling">Scroll</button>
+      <a id="credits" class="icon" href="./credits.html" title="Credits and licence" aria-label="Credits and licence" data-icon="credits"></a>
+    </div>
+  </header>
+
+  <nav id="toc" class="toc" hidden aria-label="Contents">
+    <div class="toc-head"><span>Contents</span><span id="toc-count" class="toc-count"></span><button id="toc-close" class="icon" type="button" aria-label="Close contents" data-icon="close"></button></div>
+    <ol id="toc-list" class="toc-list"></ol>
+  </nav>
+  <div id="banner" class="banner" role="status" hidden></div>
+  <button id="back-to-reading" class="back-pill" hidden>Back to where you are</button>
+
+  <main id="reader" class="reader" aria-live="off"><div id="text" class="text"></div></main>
+  <section id="now" class="now" hidden aria-live="polite">
+    <div id="now-chapter" class="now-chapter"></div>
+    <figure id="now-figure" class="now-figure" hidden><img alt=""/><figcaption></figcaption></figure>
+    <div id="now-sentence" class="now-sentence"></div>
+  </section>
+  <div id="note-pop" class="note-pop" role="dialog" aria-label="Footnote" hidden><b></b><div></div></div>
+  <div id="page-info" class="page-info" hidden></div>
+
+  <footer class="controls" data-mode="text">
+    <div id="seek" class="seek" hidden>
+      <div class="seek-label"></div>
+      <div class="seek-row">
+        <span class="seek-now">0:00</span>
+        <div class="seek-track" role="slider" tabindex="0" aria-label="Position in this chapter" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0">
+          <div class="seek-rail"><div class="seek-ready"></div><div class="seek-fill"></div></div>
+          <div class="seek-thumb"></div>
+          <div class="seek-bubble" aria-hidden="true"></div>
+        </div>
+        <span class="seek-left"></span>
+      </div>
+    </div>
+    <button id="btn-back" class="icon" aria-label="Back 10 seconds" data-icon="back"></button>
+    <button id="btn-play" class="play" aria-label="Play" data-icon="play"></button>
+    <button id="btn-fwd" class="icon" aria-label="Forward 10 seconds" data-icon="fwd"></button>
+    <select id="speed" aria-label="Speed">
+      <option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option>
+      <option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option>
+    </select>
+    <span id="time" class="time"></span>
+    <button id="btn-ask" class="ask-btn" title="Opens a new chat at claude.ai with this passage, in your own Claude account"><span data-icon="ask"></span>Ask</button>
+  </footer>
+  <audio id="audio" preload="auto"></audio>
+  <script type="module" src="./src/reader/main.ts"></script>
+</body>
+</html>

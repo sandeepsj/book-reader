@@ -1,0 +1,34 @@
+@import "../home/styles.css";
+
+.credits { max-width: 64rem; margin: 0 auto; padding-bottom: 32px; }
+.credits h1 { font: 600 clamp(1.7rem, 4vw, 2.6rem)/1.12 var(--serif); letter-spacing: -.01em; margin: 34px 0 10px; text-wrap: balance; }
+.lede { max-width: 40rem; margin: 0 0 8px; font: 400 1.05rem/1.55 var(--serif); color: var(--muted); }
+
+/* one book's credits: a narrow strip of its cloth, then the facts as given by the library */
+.credit { display: grid; grid-template-columns: 10px 1fr; gap: clamp(16px, 3vw, 28px); padding: 34px 0; border-top: 1px solid var(--rule); }
+.credit:first-child { border-top: 0; }
+.credit .spine { border-radius: 2px 3px 3px 2px; background: linear-gradient(90deg, var(--deep) 0 30%, var(--cloth) 34% 100%); box-shadow: inset 0 0 0 1px rgb(201 165 74 / .3); }
+.credit h2 { font: 600 clamp(1.25rem, 2.6vw, 1.6rem)/1.2 var(--serif); margin: 0; text-wrap: balance; }
+.credit h2 a { text-decoration: none; }
+.credit h2 a:hover { color: var(--gilt-hi); }
+.credit .author { margin-top: 4px; }
+.credit dl { display: grid; grid-template-columns: 8.5rem 1fr; gap: 14px 20px; margin: 20px 0 0; max-width: 50rem; }
+.credit dt { color: var(--gilt); font-weight: 500; font-size: .9rem; padding-top: 2px; }
+.credit dd { margin: 0; line-height: 1.55; overflow-wrap: anywhere; }
+.credit dd p { margin: 0 0 6px; }
+.credit dd p:last-child { margin-bottom: 0; }
+.credit dd small { display: block; color: var(--muted); font-size: .86rem; line-height: 1.5; }
+.credit dd a, .about a, .all a { color: var(--parchment); text-decoration: none; border-bottom: 1px solid var(--rule); }
+.credit dd a:hover, .about a:hover, .all a:hover { color: var(--gilt-hi); border-bottom-color: var(--gilt); }
+.credit .name { font: 600 1rem var(--serif); }
+.credit .flag { display: inline-block; margin: 2px 6px 0 0; padding: 2px 9px; border: 1px solid var(--rule); border-radius: 999px; font-size: .78rem; color: var(--muted); }
+.credit .flag.made { color: var(--parchment); border-color: rgb(201 165 74 / .45); }
+.credit .voice + .voice { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--rule); }
+@media (max-width: 560px) { .credit dl { grid-template-columns: 1fr; gap: 2px; } .credit dd { margin-bottom: 12px; } }
+
+.all { margin: 4px 0 28px; }
+.about { padding: 26px 0 6px; border-top: 1px solid var(--rule); max-width: 46rem; }
+.about h2 { font: italic 500 1.2rem var(--serif); color: var(--gilt); margin: 0 0 10px; }
+.about p, .about li { color: var(--parchment); line-height: 1.6; margin: 0 0 10px; }
+.about ul { margin: 0; padding-left: 1.1em; }
+.about li::marker { color: var(--gilt); }

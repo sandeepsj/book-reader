@@ -1,0 +1,4 @@
+book-library format, copied by scripts/pull-format.sh
+ref: format-v1
+commit: b05009bbd76257027ae2a97b03588a98a733582d
+files: types.ts cover.ts

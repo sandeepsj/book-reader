@@ -1,6 +1,6 @@
 From: user (written by the multi-machine-usage-board session on the user's instruction)
 Date: 2026-11-26
-Status: new
+Status: done
 
 # 0001: the public static reader: home, reader, TV, Google sign-in with Drive storage
 
@@ -98,4 +98,24 @@ book-studio ──publish──▶ book-library ◀──read by URL── book-
 
 ## Reply
 
-(filled in by this repo's session)
+2026-11-26, book-reader session. Built and checked against the live cloud library, pinned to `format-v1`.
+
+| Asked for | Where | State |
+|---|---|---|
+| Home | `index.html`, `src/home/` | Done |
+| Reader | `read.html`, `src/reader/` | Done. Formulas are carried over but no public book has any to check against |
+| Watch | `watch.html`, `src/watch/` | Done. The videos have captions drawn in, so the library's caption file is off until the CC button is pressed |
+| Credits and the non-commercial note | `credits.html`, `src/credits/`; the note is also at the foot of home | Done |
+| One setting, the library's base URL | `public/config.json`, `src/lib/library.ts` | Done |
+| Position, speed, layout in the browser | `src/lib/store.ts`, `src/lib/visitor.ts` | Done |
+| Google sign-in with the Drive app-data folder | `src/lib/drive.ts` | Built and tested against a stand-in. Not tried against Google: it needs the user's client id. The button stays hidden until one is set |
+| Does the permission need a Google security review? | README, "Google sign-in" | No. `drive.appdata` is a non-sensitive scope: only the basic app check |
+| Ask opens claude.ai with the passage and the book's name | `src/lib/claudeLink.ts` | Done |
+| Test that fails on generation controls | `tests/forbidden.test.ts` | Done |
+| Deploy | README, "Publishing" | Steps written. Recommended host: Cloudflare, same account as the library. Not published |
+
+How to use it and what is left open: `README.md` and `STATUS.md`.
+
+Changes from the letter of this file:
+- Fonts are served with the site instead of from Google Fonts, so a visit makes no request to a third party.
+- The site is called "Book Reader" until the user names it.

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#13201F" />
+  <title>Credits and licences · Book Reader</title>
+  <link rel="stylesheet" href="./src/credits/styles.css" />
+</head>
+<body>
+  <header class="mast">
+    <a id="nav-home" class="wordmark" href="./">Book Reader</a>
+    <nav aria-label="Site"><a id="nav-credits" href="./credits.html" aria-current="page">Credits and licences</a></nav>
+  </header>
+  <div id="banner" class="banner" role="alert" hidden></div>
+  <main class="credits">
+    <h1 id="heading">Credits and licences</h1>
+    <p id="lede" class="lede">Every book here is shared under its own licence. This page says where each text and each narration came from.</p>
+    <div id="books"><p class="shelf-note">Opening the library…</p></div>
+    <p id="all" class="all" hidden><a id="all-link" href="./credits.html">Credits for every book</a></p>
+
+    <section class="about" aria-labelledby="about-site">
+      <h2 id="about-site">This site</h2>
+      <p>This site is free and non-commercial. There are no adverts, no accounts and nothing for sale. Some of the books are under licences that allow non-commercial use only, and the site is run on those terms.</p>
+      <p>Where a narration is computer generated, that is said beside it. The videos were made by computer from each book's text and narration.</p>
+    </section>
+    <section class="about" aria-labelledby="about-privacy">
+      <h2 id="about-privacy">Your privacy</h2>
+      <ul>
+        <li>We keep nothing about you. There is no sign-up and no tracking.</li>
+        <li>Your place in each book, your speed and your layout are kept in your own browser.</li>
+        <li>If you choose "Keep my place in Google Drive" on the first page, the same small file is saved in a hidden folder of your own Google Drive that only this site can see. The site cannot see your other files, and the file never passes through us. Signing out stops it; you can remove the file in Google Drive's settings under "Manage apps".</li>
+        <li>The books' files come from a library server, which counts how many files are fetched per book per day and nothing about who fetched them.</li>
+        <li>"Ask" opens a new chat at claude.ai with the passage you are reading. That happens in your own Claude account; this site sends nothing itself.</li>
+      </ul>
+    </section>
+    <section class="about" aria-labelledby="about-made">
+      <h2 id="about-made">Made with</h2>
+      <p>Literata and Instrument Sans (SIL Open Font License 1.1), served with the site. KaTeX (MIT licence) for formulas.</p>
+    </section>
+  </main>
+  <footer class="foot">
+    <p><a id="foot-home" href="./">Back to the shelf</a></p>
+  </footer>
+  <script type="module" src="./src/credits/main.ts"></script>
+</body>
+</html>

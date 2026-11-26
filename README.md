@@ -1,5 +1,95 @@
 # book-reader
 
-The public reading experience as static pages: home, reader and TV, reading a library by plain URLs. Google sign-in keeps a visitor's own data in their Google Drive. Public repo.
+The public reading experience as static pages. It reads a [book-library](../book-library) by plain URLs, never writes to it, and has no server of its own. Public repo.
 
-Start here: [CLAUDE.md](CLAUDE.md) and [the first requirement](docs/requirements/0001-first-build.md).
+Start here: [CLAUDE.md](CLAUDE.md), [the first requirement](docs/requirements/0001-first-build.md) and [STATUS.md](STATUS.md).
+
+## The pages
+
+| Page | File | What it does |
+|---|---|---|
+| Home | `index.html` | The shelf: every book with its cover, author, licence and how far you have read |
+| Reader | `read.html?book=<id>` | Text with narration; the spoken word is marked; play, pause, speed, seek, chapters, pictures, formulas, Ask |
+| Watch | `watch.html?book=<id>` | A book's videos in order, with the narration playing alongside |
+| Credits | `credits.html` (`?book=<id>` for one book) | Source, licence and narration credits for each book; site and privacy notes |
+
+Reader extras: `?mode=read` (text only), `?mode=listen` (the sentence shown large), `?narration=<id>`.
+
+## Run it
+
+Needs Node 22.
+
+| Do | Command |
+|---|---|
+| Install | `npm install` |
+| Work on it (port 5180) | `npm run dev` |
+| Build into `dist/` | `npm run build` |
+| Serve the build (port 5181) | `npm run preview` |
+| Unit tests and the guard test | `npm test` |
+| Browser check with screenshots | `npm run build && npm run preview`, then in another terminal `npm run smoke` |
+
+`npm run smoke` drives Google Chrome on this machine against the built site and the real library. Screenshots go to `shots/` (not in git).
+
+## The one setting
+
+`public/config.json`:
+
+```json
+{ "library": "https://book-library.sandeepsj0000.workers.dev", "googleClientId": "" }
+```
+
+- `library`: the library's base URL. Every file is read from under it.
+- `googleClientId`: empty means the Google Drive button is not shown. See "Google sign-in" below.
+- To test against the home library server, start it (`npm run serve` in book-library) and add `?library=http://127.0.0.1:4321` to any page. The override only accepts an address on this computer.
+
+## How it reads the library (format v1)
+
+| What | URL |
+|---|---|
+| Book list | `<base>/books.json` |
+| A book's small file (loaded first) | `<base>/books/<id>/summary.json` |
+| A book's text (only when it is opened) | `<base>/books/<id>/book.json` |
+| Word timings, audio, pictures, videos, captions | `<base>/books/<id>/<path given in the book's JSON>` |
+
+- `src/lib/library.ts` is the only place that builds a library URL. It only sends plain GET requests.
+- The format's types are a copy of book-library's `format/` at a pinned tag, in `src/format/`. `src/format/FORMAT_PIN` says which. To move to a newer tag: `npm run format:pull -- format-v2`, then `npm test`. Never edit `src/format/` by hand.
+
+## A visitor's own data
+
+- Place per book, speed and layout are kept in the browser (`localStorage`, key `book-reader.v1`).
+- With Google sign-in, the same JSON is one file (`book-reader.json`) in the visitor's Drive app-data folder. This is a hidden folder that only this site can see.
+- On sign-in the newer place per book wins (`src/lib/store.ts`, `merge`).
+- Saved on pause, on seek, when the tab is hidden, and while playing: every 5 s in the browser, every 30 s to Drive.
+- The sign-in lasts for the browser tab's visit (Google's limit is one hour). After that the visitor presses the button again.
+
+## What must never be in the pages
+
+No CPU mode, no start or pause of generation, no job lists, no monitor link, no token login, no call to the user's local services. `tests/forbidden.test.ts` builds the site and fails if any of these appear. It also checks that the only writes anywhere go to the visitor's own Google Drive.
+
+## Publishing (not done yet; the user does these steps)
+
+Chosen: **Cloudflare**, the same account as the library. The built site is plain files with relative links, so GitHub Pages or Vercel would also work with no code change.
+
+1. Create a public GitHub repository named `book-reader` (no README, no licence file). Tell the book-reader session its address; it adds the remote and pushes `main` after you say yes.
+2. In the Cloudflare dashboard: Workers & Pages, Create, Import a repository, pick `book-reader`.
+3. Settings: build command `npm run build`, output folder `dist`. No environment variables.
+4. Deploy. The site gets an address like `book-reader.<account>.workers.dev`. Every push to `main` publishes again.
+5. Open the address and check: the shelf shows 6 books; a book plays; a video plays.
+
+## Google sign-in (optional; the user does these steps)
+
+Do this after publishing, because Google needs the site's address.
+
+1. Go to console.cloud.google.com and create a project, for example "book-reader".
+2. APIs & Services, Library: enable "Google Drive API".
+3. Google Auth Platform, Branding: app name, your support email, and the site's address as home page and privacy page (`<site>/credits.html`).
+4. Audience: External. Add yourself as a test user, or press "Publish app" when ready for everyone.
+5. Data Access: add the scope `https://www.googleapis.com/auth/drive.appdata`. Add no other scope.
+6. Clients: Create client, type "Web application". Under "Authorized JavaScript origins" add the site's address (and `http://localhost:5180` for testing). No redirect URI is needed.
+7. Copy the client id (it ends in `.apps.googleusercontent.com`) into `public/config.json` as `googleClientId`, commit and push. A client id is not a secret.
+
+**Does it need Google's security review?** No. Google lists `drive.appdata` as a non-sensitive scope. Non-sensitive scopes need only the basic app check (name, home page, privacy page on an address you control), not the sensitive or restricted review, and no paid security assessment. Sources: [Drive API scopes](https://developers.google.com/workspace/drive/api/guides/api-specific-auth), [Store application-specific data](https://developers.google.com/workspace/drive/api/guides/appdata). While the app is in "Testing", only the test users you list can sign in.
+
+## Where the code came from
+
+The reader, watch and home pages are cut-down copies of smart-reader's `surfaces/web-reader`, `surfaces/tv-display` and `surfaces/home`. Left behind: token login, the position service and its event stream, remote control of other devices, live narration, the video-making panel, the monitor link, the review page and the claude-host Ask panel.
