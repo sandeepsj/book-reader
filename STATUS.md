@@ -26,18 +26,17 @@ Kept current by this repo's session. Others read it; only this repo's session wr
 
 | What | Why |
 |---|---|
-| Google sign-in against real Google | Needs the user's OAuth client id (README, "Google sign-in") |
+| Google sign-in, end to end | The client id is set and the button shows. The sign-in itself (Google's window, the Allow step) has to be pressed by a person |
 | Formulas drawn with KaTeX | No public book has transcribed formulas; the code is carried over from smart-reader unchanged |
 | A real phone and Safari | Checked in Chrome at phone width only |
 | The home library server (`?library=http://127.0.0.1:4321`) | It was not running |
 
 ## Waiting on
 
-- **The user:** a Google OAuth client id, if Drive sync is wanted (README, "Google sign-in").
+- **The user:** try "Keep my place in Google Drive" once on the live site. The Google app is in "Testing", so only the 3 test users listed in the `public` Google Cloud project can sign in until it is published.
 - **The user:** the site's name. The pages say "Book Reader" for now.
 - **The user:** a contact for licence or takedown questions, if one should be shown on the credits page.
 
 ## Next
 
-1. Set `googleClientId`, then check sign-in on the published address.
-2. Possible request to book-library for `format-v2`: the text split by chapter, so a large book does not load in one 43 MB piece.
+1. Possible request to book-library for `format-v2`: the text split by chapter, so a large book does not load in one 43 MB piece.

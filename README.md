@@ -81,7 +81,9 @@ Publishing is by hand for now. To publish on every push instead, connect the Git
 
 The built site is plain files with relative links, so it would also run on GitHub Pages or Vercel with no code change.
 
-## Google sign-in (optional; the user does these steps)
+## Google sign-in
+
+Set up on 2026-11-26 in the Google Cloud project `public` (`public-491907`): a Web application client named `book-reader`, with the live site and `http://localhost:5180` as allowed origins. Its client id is in `public/config.json`. The app is in "Testing": only the test users listed under Audience can sign in until "Publish app" is pressed there. The steps below are how it was done, for doing it again.
 
 The site's address for the steps below is `https://book-reader.sandeepsj0000.workers.dev`.
 
