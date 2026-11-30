@@ -2,9 +2,10 @@
 // (videos/index.json), so this page plays that audio and keeps the picture on the same moment. Captions come
 // from the library's .vtt file; they are off at first because the videos already show the words.
 import "../theme/fonts.ts";
-import type { BookSummary, VideoPart } from "../format/types.ts";
+import type { VideoPart } from "../format/types.ts";
 import { loadConfig, pageUrl } from "../lib/config.ts";
-import { Library, NotFound } from "../lib/library.ts";
+import { NotFound } from "../lib/library.ts";
+import { findBook } from "../lib/owner.ts";
 import { fmtClock } from "../lib/seek.ts";
 import { buildTimingIndex, wordAtTime, type TimingIndex } from "../lib/timing.ts";
 import { Visitor, type Why } from "../lib/visitor.ts";
@@ -65,8 +66,9 @@ async function watch() {
   el.credits.href = pageUrl("credits.html", { book: bookId });
   el.read.href = pageUrl("read.html", { book: bookId });
   const cfg = await loadConfig();
-  const lib = new Library(cfg.library);
-  const [summary] = await Promise.all([lib.summary(bookId) as Promise<BookSummary>, visitor.resume()]);
+  const [{ lib, summary }] = await Promise.all([findBook(cfg.library, bookId), visitor.resume()]);
+  // a private book's picture and captions need the library's cookie; a public book's must not send one
+  if (lib.personal) el.video.crossOrigin = "use-credentials";
   document.title = `${summary.title} · Watch`;
   el.cardHome.hidden = false;
   const readLink = { text: "Read it instead", href: pageUrl("read.html", { book: bookId }) };

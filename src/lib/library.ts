@@ -1,6 +1,9 @@
 // Reading a library (book-library format v1). This is the only place that builds a library URL, and it only
 // ever reads: every request is a plain GET. A path in books.json is relative to the base; a path inside a book's
 // JSON is relative to that book's folder.
+//
+// `personal`: this base is a library's private side (see lib/owner.ts). Its requests carry the library's own
+// cookie, and its answers are never kept in the browser's cache.
 import type { Book, BookSummary, Library as BookList, Timings, VideoIndex } from "../format/types.ts";
 import { FORMAT } from "../format/types.ts";
 
@@ -11,7 +14,7 @@ export class NotFound extends Error {
 
 export class Library {
   readonly base: string;
-  constructor(base: string) { this.base = base.replace(/\/+$/, ""); }
+  constructor(base: string, readonly personal = false) { this.base = base.replace(/\/+$/, ""); }
 
   /** URL of a path relative to the library base. */
   url(path: string): string { return `${this.base}/${clean(path)}`; }
@@ -19,7 +22,7 @@ export class Library {
   bookUrl(bookId: string, path: string): string { return `${this.base}/books/${encodeURIComponent(bookId)}/${clean(path)}`; }
 
   async json<T>(url: string, onProgress?: (loadedBytes: number) => void): Promise<T> {
-    const r = await fetch(url);
+    const r = await (this.personal ? fetch(url, { credentials: "include", cache: "no-store" }) : fetch(url));
     if (r.status === 404) throw new NotFound(url);
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     if (!onProgress || !r.body) return (await r.json()) as T;

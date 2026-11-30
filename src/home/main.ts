@@ -4,7 +4,8 @@ import "../theme/fonts.ts";
 import type { BookEntry } from "../format/types.ts";
 import { loadConfig, pageUrl, type SiteConfig } from "../lib/config.ts";
 import { signIn, signOut } from "../lib/drive.ts";
-import { Library } from "../lib/library.ts";
+import { Library, NotFound } from "../lib/library.ts";
+import { closePrivate, forgetPrivate, openPrivate, privateLibrary } from "../lib/owner.ts";
 import { Visitor } from "../lib/visitor.ts";
 import { bookFacts, esc, licenceLabel, placeSentence, readFraction } from "../lib/words.ts";
 import { coverHtml, shortTitle } from "../theme/cover.ts";
@@ -16,6 +17,17 @@ const session = (() => { try { return sessionStorage; } catch { return null; } }
 
 const visitor = new Visitor();
 let books: BookEntry[] = [];
+/** Books from the library's private side: shown only in a browser the library accepted (lib/owner.ts). */
+let own: BookEntry[] = [];
+const mine = (b: BookEntry) => own.includes(b);
+
+async function loadOwn(libraryBase: string): Promise<void> {
+  own = [];
+  const lib = privateLibrary(libraryBase);
+  if (!lib) return;
+  try { const seen = new Set(books.map((b) => b.id)); own = (await lib.books()).books.filter((b) => !seen.has(b.id)); }
+  catch (e) { if (e instanceof NotFound) forgetPrivate(); else console.warn("private books unavailable", e); }
+}
 
 function renderBook(book: BookEntry, lead: boolean): HTMLElement {
   const place = visitor.place(book.id);
@@ -28,6 +40,7 @@ function renderBook(book: BookEntry, lead: boolean): HTMLElement {
     narr ? `<li>${esc(narr.computerGenerated ? "Computer-generated narration" : `Narration: ${narr.label}`)}</li>` : `<li>Text only</li>`,
     book.narrations.length > 1 ? `<li>${book.narrations.length} narrations</li>` : "",
     book.hasVideos ? `<li>Videos</li>` : "",
+    mine(book) ? `<li class="own">Only you can see this</li>` : "",
   ].join("");
   const readUrl = pageUrl("read.html", { book: book.id }), watchUrl = pageUrl("watch.html", { book: book.id }), creditsUrl = pageUrl("credits.html", { book: book.id });
   root.innerHTML = `
@@ -49,10 +62,11 @@ function renderBook(book: BookEntry, lead: boolean): HTMLElement {
 
 function renderShelf() {
   const shelf = $("shelf");
-  if (!books.length) { shelf.innerHTML = `<p class="shelf-note">The library has no books yet.</p>`; return; }
+  const all = [...books, ...own];
+  if (!all.length) { shelf.innerHTML = `<p class="shelf-note">The library has no books yet.</p>`; return; }
   // the book read last comes first, large; the rest keep the library's order
   const at = (b: BookEntry) => { const p = visitor.place(b.id); return p ? Date.parse(p.updatedAt) : 0; };
-  const order = [...books].sort((x, y) => at(y) - at(x));
+  const order = [...all].sort((x, y) => at(y) - at(x));
   const focus = decodeURIComponent(location.hash.slice(1));
   if (focus) order.sort((x, y) => Number(y.id === focus) - Number(x.id === focus));
   shelf.replaceChildren(...order.map((b, k) => renderBook(b, k === 0)));
@@ -76,6 +90,7 @@ async function boot() {
   visitor.onDriveLost = (m) => { banner(m); renderKeep(cfg); };
   const [list] = await Promise.all([lib.books(), visitor.resume()]);
   books = list.books;
+  await loadOwn(cfg.library);
   renderShelf();
   renderKeep(cfg);
 
@@ -83,14 +98,20 @@ async function boot() {
     const b = e.currentTarget as HTMLButtonElement;
     b.disabled = true;
     try {
-      await visitor.connect(await signIn(cfg.googleClientId, session));
+      const who = await signIn(cfg.googleClientId, session);
+      await visitor.connect(who.token);
+      if (await openPrivate(cfg.library, who.idToken)) await loadOwn(cfg.library);
       banner(null);
       renderShelf();
     } catch (err) { banner(`Couldn't sign in: ${(err as Error).message}`); }
     b.disabled = false;
     renderKeep(cfg);
   });
-  $<HTMLButtonElement>("keep-out").addEventListener("click", () => { signOut(session); visitor.disconnect(); renderKeep(cfg); });
+  $<HTMLButtonElement>("keep-out").addEventListener("click", () => {
+    signOut(session); visitor.disconnect(); renderKeep(cfg);
+    own = []; renderShelf();
+    void closePrivate(cfg.library);
+  });
   // coming back to this tab after reading in another: show the new place
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { visitor.data = new Visitor().data; renderShelf(); } });
 }

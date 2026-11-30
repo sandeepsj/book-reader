@@ -31,7 +31,7 @@ const FORBIDDEN: [string, RegExp][] = [
 
 describe("the built pages", () => {
   it("has the four pages", () => {
-    for (const p of ["index.html", "read.html", "watch.html", "credits.html", "config.json"]) expect(files.some((f) => f.path === p), p).toBe(true);
+    for (const p of ["index.html", "read.html", "watch.html", "credits.html", "signed-in.html", "config.json"]) expect(files.some((f) => f.path === p), p).toBe(true);
   });
   for (const [what, re] of FORBIDDEN) {
     it(`has no ${what}`, () => {
@@ -47,17 +47,28 @@ describe("the built pages", () => {
 
 describe("the source", () => {
   const src = walk(join(root, "src")).filter((p) => p.endsWith(".ts")).map((path) => ({ path: path.slice(root.length + 1), text: readFileSync(path, "utf8") }));
-  it("only the library module and the Drive module make requests", () => {
+  it("only the library, private-books and Drive modules make requests", () => {
     const callers = src.filter((f) => /\bfetch\(/.test(f.text)).map((f) => f.path).sort();
-    expect(callers).toEqual(["src/lib/config.ts", "src/lib/drive.ts", "src/lib/library.ts"]);
+    expect(callers).toEqual(["src/lib/config.ts", "src/lib/drive.ts", "src/lib/library.ts", "src/lib/owner.ts"]);
   });
   it("the library is only ever read: no method, no body, no headers on its requests", () => {
     const lib = src.find((f) => f.path === "src/lib/library.ts")!.text;
     expect(lib).not.toMatch(/method\s*:|body\s*:|headers\s*:|PUT|POST|PATCH|DELETE|sendBeacon/);
     expect(src.find((f) => f.path === "src/lib/config.ts")!.text).not.toMatch(/method\s*:|body\s*:/);
   });
-  it("the only writes anywhere go to the visitor's own Google Drive", () => {
-    const writers = src.filter((f) => /method\s*:\s*"(POST|PUT|PATCH|DELETE)"|sendBeacon|XMLHttpRequest/.test(f.text)).map((f) => f.path);
-    expect(writers).toEqual(["src/lib/drive.ts"]);
+  it("the only writes anywhere go to the visitor's own Google Drive; the library gets only sign-in and sign-out", () => {
+    const writers = src.filter((f) => /method\s*:\s*"(POST|PUT|PATCH|DELETE)"|sendBeacon|XMLHttpRequest/.test(f.text)).map((f) => f.path).sort();
+    expect(writers).toEqual(["src/lib/drive.ts", "src/lib/owner.ts"]);
+    // owner.ts: exactly one POST and one DELETE, both to /private/session, neither with a body
+    const owner = src.find((f) => f.path === "src/lib/owner.ts")!.text;
+    expect(owner.match(/method\s*:\s*"[A-Z]+"/g)).toEqual(['method: "POST"', 'method: "DELETE"']);
+    expect(owner.match(/fetcher\(([a-zA-Z]+)\(/g)).toEqual(["fetcher(sessionUrl(", "fetcher(sessionUrl("]);
+    expect(owner).not.toMatch(/body\s*:|PUT|PATCH|sendBeacon/);
+  });
+  it("the ID token and the Drive permission each go to one place only", () => {
+    // the Drive permission never leaves drive.ts; the library module and the private-books module never see it
+    for (const p of ["src/lib/owner.ts", "src/lib/library.ts"]) expect(src.find((f) => f.path === p)!.text).not.toMatch(/savedToken|token\.access|access_token|googleapis/);
+    // nothing about a private session is ever put in an address
+    expect(src.find((f) => f.path === "src/lib/owner.ts")!.text).not.toMatch(/searchParams|[?&]\w+=\$\{/);
   });
 });

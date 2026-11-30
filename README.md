@@ -67,7 +67,7 @@ Needs Node 22.
 
 ## What must never be in the pages
 
-No CPU mode, no start or pause of generation, no job lists, no monitor link, no token login, no call to the user's local services. `tests/forbidden.test.ts` builds the site and fails if any of these appear. It also checks that the only writes anywhere go to the visitor's own Google Drive.
+No CPU mode, no start or pause of generation, no job lists, no monitor link, no token login, no call to the user's local services. `tests/forbidden.test.ts` builds the site and fails if any of these appear. It also checks that the only writes anywhere go to the visitor's own Google Drive, and that a library gets nothing but reads plus the sign-in and sign-out of its private side.
 
 ## Publishing
 
@@ -83,7 +83,24 @@ Publishing is by hand for now. To publish on every push instead, connect the Git
 
 The built site is plain files with relative links, so it would also run on GitHub Pages or Vercel with no code change.
 
+## Private books
+
+A library may keep some books for certain signed-in visitors only (see `docs/requirements/0003-private-books.md`). The library decides who; the reader only shows what it is given.
+
+- Sign-in is one Google window (`src/lib/drive.ts`). It returns the Drive permission and an ID token (Google's signed note saying which account this is).
+- The ID token is shown once to the library (`POST <library>/private/session`). If the library accepts the account it sets a cookie, and the home page also reads `<library>/private/books.json` (`src/lib/owner.ts`).
+- The cookie only works while the site and the library are under the same domain (today both are under `sandeepsj0000.workers.dev`).
+- `npm run build && npm run private-check` runs the whole path in a browser against a stand-in library and a stand-in Google.
+
 ## Google sign-in
+
+**One more setting is needed for the one-window sign-in (2026-11-30).** In Google Cloud Console, project `public`: APIs & Services, Credentials, open the client `book-reader`. Under "Authorised redirect URIs" press "Add URI" and add each of these, then Save:
+
+- `https://book-reader.sandeepsj0000.workers.dev/signed-in.html`
+- `http://localhost:5180/signed-in.html` and `http://localhost:5181/signed-in.html` (for tests on this machine)
+
+The sign-in now also asks Google "which account is this" (`openid email`). These are non-sensitive, like `drive.appdata`; no review is needed.
+
 
 Set up on 2026-11-26 in the Google Cloud project `public` (`public-491907`): a Web application client named `book-reader`, with the live site and `http://localhost:5180` as allowed origins. Its client id is in `public/config.json`. The app is in "Testing": only the test users listed under Audience can sign in until "Publish app" is pressed there. The steps below are how it was done, for doing it again.
 

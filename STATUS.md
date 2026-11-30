@@ -21,19 +21,23 @@ Kept current by this repo's session. Others read it; only this repo's session wr
 | A book that is not in the library says so | `npm run smoke` |
 | The pages only send GET requests, only to the site and the library | `npm run smoke` (239 requests) |
 | No generation controls or local-service calls in the built pages | `npm test` (`tests/forbidden.test.ts`) |
-| Sync, position storage, joining with Drive, Drive file calls (against a stand-in) | `npm test` (50 tests) |
+| Sync, position storage, joining with Drive, Drive file calls (against a stand-in) | `npm test` (58 tests) |
+| Private books, reader side (not published yet): one Google window; the accepted visitor sees the private book, reads it with narration, watches it with captions; anyone else sees no change; sign-out removes it; no secret in any address | `npm run private-check`: 24 of 24 against a stand-in library and a stand-in Google; screenshots at 390 px and 1280 px |
 
 ## Not checked yet
 
 | What | Why |
 |---|---|
-| Google sign-in, end to end | The client id is set and the button shows. The sign-in itself (Google's window, the Allow step) has to be pressed by a person |
+| Google sign-in, end to end | The new one-window sign-in was checked against a stand-in for Google only. The real window (and the Allow step) has to be pressed by a person, after the redirect address is added |
+| Private books against the real library | book-library has not built `/private/` yet |
 | Formulas drawn with KaTeX | No public book has transcribed formulas; the code is carried over from smart-reader unchanged |
 | A real phone and Safari | Checked in Chrome at phone width only |
 | The home library server (`?library=http://127.0.0.1:4321`) | It was not running |
 
 ## Waiting on
 
+- **The user:** add the redirect address to the Google client (README, "Google sign-in"). The new sign-in does not work without it, so the live site still runs the build from before private books.
+- **book-library:** build `/private/` (their plan `docs/plans/0003-private-books-plan.md`, waiting for the user's yes).
 - **The user:** try "Keep my place in Google Drive" once on the live site. The Google app is in "Testing", so only the 3 test users listed in the `public` Google Cloud project can sign in until it is published.
 - **The user:** the site's name. The pages say "Book Reader" for now.
 - **The user:** a contact for licence or takedown questions, if one should be shown on the credits page.
@@ -44,6 +48,5 @@ Kept current by this repo's session. Others read it; only this repo's session wr
 
 ## Next
 
-1. Requirement 0003, private books for the signed-in owner. The sign-in check is agreed with book-library (see `docs/requirements/0004-owner-sign-in-for-private-books.md`): a Google ID token once, then a cookie on `<library>/private/`; the exact form is in `book-library/docs/requirements/0005-sign-in-check-for-the-reader.md`. Nothing built yet; waiting for the user to agree the plan, and for book-library to build its side.
-1. Requirement 0003, private books for the signed-in owner: agreeing the sign-in check with book-library. Nothing built yet.
+1. Private books (0003): publish once the two items under "Waiting on" are done, then check on a real phone (Safari too).
 2. Possible request to book-library for `format-v2`: the text split by chapter, so a large book does not load in one 43 MB piece.

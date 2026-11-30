@@ -147,6 +147,7 @@ a.wordmark { text-decoration: none; }
 /* the licence and the voice, said plainly under the facts */
 .terms { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 14px 0 0; padding: 0; list-style: none; font-size: .8rem; color: var(--muted); }
 .terms li { padding: 3px 10px; border: 1px solid var(--rule); border-radius: 999px; }
+.terms li.own { color: var(--parchment); border-color: rgb(142 47 60 / .7); }
 .terms li.licence { color: var(--parchment); border-color: rgb(201 165 74 / .4); }
 .way.quiet { border-color: transparent; background: none; }
 .way.quiet:hover { border-color: var(--rule); }

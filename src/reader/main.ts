@@ -7,7 +7,8 @@ import { BookIndex } from "../lib/bookIndex.ts";
 import { askLink, askPrompt, passageAround } from "../lib/claudeLink.ts";
 import { loadConfig, pageUrl } from "../lib/config.ts";
 import { paragraphAnchors, type Anchor } from "../lib/figures.ts";
-import { Library, NotFound } from "../lib/library.ts";
+import { NotFound, type Library } from "../lib/library.ts";
+import { findBook } from "../lib/owner.ts";
 import { pageLine, pageOfWord } from "../lib/pages.ts";
 import { pageCount, pageOf } from "../lib/paging.ts";
 import { choseLayout, type Layout } from "../lib/store.ts";
@@ -727,8 +728,9 @@ async function boot() {
   if (!bookId) { location.replace(pageUrl("./")); return; }
   note("Opening the book…");
   const cfg = await loadConfig();
-  lib = new Library(cfg.library);
-  const [summary] = await Promise.all([lib.summary(bookId) as Promise<BookSummary>, visitor.resume()]);
+  const [found] = await Promise.all([findBook(cfg.library, bookId), visitor.resume()]);
+  lib = found.lib;
+  const summary: BookSummary = found.summary;
   document.title = `${summary.title} · Book Reader`;
   el.title.textContent = summary.title;
   el.author.textContent = summary.author;

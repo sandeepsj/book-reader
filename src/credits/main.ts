@@ -4,6 +4,7 @@ import "../theme/fonts.ts";
 import type { BookSummary } from "../format/types.ts";
 import { loadConfig, pageUrl } from "../lib/config.ts";
 import { Library } from "../lib/library.ts";
+import { findBook, privateLibrary } from "../lib/owner.ts";
 import { esc, licenceLabel, safeHttpUrl } from "../lib/words.ts";
 import { clothOf } from "../theme/cover.ts";
 
@@ -58,7 +59,8 @@ async function boot() {
   const cfg = await loadConfig();
   const lib = new Library(cfg.library);
   const ids = only ? [only] : (await lib.books()).books.map((b) => b.id);
-  const got = await Promise.allSettled(ids.map((id) => lib.summary(id)));
+  if (!only) { const priv = privateLibrary(cfg.library); if (priv) ids.push(...(await priv.books().catch(() => ({ books: [] }))).books.map((b) => b.id).filter((id) => !ids.includes(id))); }
+  const got = await Promise.allSettled(ids.map((id) => findBook(cfg.library, id).then((f) => f.summary)));
   const books = got.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
   const box = $("books");
   if (!books.length) box.innerHTML = `<p class="shelf-note">${only ? "This book is not available." : "The library has no books yet."}</p>`;
