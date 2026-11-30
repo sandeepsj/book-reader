@@ -5,7 +5,7 @@ Kept current by this repo's session. Others read it; only this repo's session wr
 - **Format version used:** `format-v1` (book-library commit `b05009b`, see `src/format/FORMAT_PIN`)
 - **Live at:** https://book-reader.sandeepsj0000.workers.dev (Cloudflare, static files). Code: https://github.com/sandeepsj/book-reader
 - **Library read:** `https://book-library.sandeepsj0000.workers.dev` (set in `public/config.json`)
-- **Last updated:** 2026-11-26
+- **Last updated:** 2026-11-30
 
 ## Works now (checked)
 
@@ -38,6 +38,12 @@ Kept current by this repo's session. Others read it; only this repo's session wr
 - **The user:** the site's name. The pages say "Book Reader" for now.
 - **The user:** a contact for licence or takedown questions, if one should be shown on the credits page.
 
+## Requests sent
+
+- book-library: `docs/requirements/0005-sign-in-check-for-the-reader.md` (the sign-in check for private books; waiting for their reply)
+
 ## Next
 
-1. Possible request to book-library for `format-v2`: the text split by chapter, so a large book does not load in one 43 MB piece.
+1. Requirement 0003, private books for the signed-in owner. The sign-in check is agreed with book-library (see `docs/requirements/0004-owner-sign-in-for-private-books.md`): a Google ID token once, then a cookie on `<library>/owner/`. Nothing built yet; waiting for the user to agree the plan, and for book-library to build its side.
+1. Requirement 0003, private books for the signed-in owner: agreeing the sign-in check with book-library. Nothing built yet.
+2. Possible request to book-library for `format-v2`: the text split by chapter, so a large book does not load in one 43 MB piece.
