@@ -17,12 +17,12 @@ Kept current by this repo's session. Others read it; only this repo's session wr
 | Capital (43 MB text) opens and shows its first word | `npm run smoke` |
 | Watch: video with narration alongside, captions from the library | `npm run smoke` on for-humans-to-know: picture and sound within 0.05 s |
 | Credits: licence and source per book, "computer generated" beside such narrations, non-commercial note | `npm run smoke` |
-| The published site | `npm run smoke` against the live address: 28 of 28 checks |
+| The published site | `npm run smoke` against the live address: 39 of 39 checks (2026-11-30, with the private-books build) |
 | A book that is not in the library says so | `npm run smoke` |
 | The pages only send GET requests, only to the site and the library | `npm run smoke` (239 requests) |
 | No generation controls or local-service calls in the built pages | `npm test` (`tests/forbidden.test.ts`) |
 | Sync, position storage, joining with Drive, Drive file calls (against a stand-in) | `npm test` (58 tests) |
-| Private books, reader side (not published yet): one Google window; the accepted visitor sees the private book, reads it with narration, watches it with captions; anyone else sees no change; sign-out removes it; no secret in any address | `npm run private-check`: 24 of 24 against a stand-in library and a stand-in Google; screenshots at 390 px and 1280 px |
+| Private books, reader side (published 2026-11-30): one Google window; the accepted visitor sees the private book, reads it with narration, watches it with captions; anyone else sees no change; sign-out removes it; no secret in any address | `npm run private-check`: 24 of 24 against a stand-in library and a stand-in Google; screenshots at 390 px and 1280 px |
 | Private books against book-library's real home server (their code, a stand-in Google that signs real tokens): sign-in accepted, private JSON, `<audio>`, `<video>` with seeking, captions all load with the cookie; another account and a forged token get 404; sign-out ends it | `scripts/private-check-home.ts`: 12 of 12 |
 
 ## Not checked yet
@@ -30,15 +30,14 @@ Kept current by this repo's session. Others read it; only this repo's session wr
 | What | Why |
 |---|---|
 | Google sign-in, end to end | The new one-window sign-in was checked against a stand-in for Google only. The real window (and the Allow step) has to be pressed by a person, after the redirect address is added |
-| Private books against the live library | Its `/private/` side is built but not switched on (the user sets one secret and deploys it) |
+| Private books against the live library, signed in | The live private side answers as agreed signed out (preflight names this site; `/private/books.json` is 404). Signed in needs the real Google window |
 | Formulas drawn with KaTeX | No public book has transcribed formulas; the code is carried over from smart-reader unchanged |
 | A real phone and Safari | Checked in Chrome at phone width only |
 | The home library server (`?library=http://127.0.0.1:4321`) | It was not running |
 
 ## Waiting on
 
-- **The user:** add the redirect address to the Google client (README, "Google sign-in"). The new sign-in does not work without it, so the live site still runs the build from before private books.
-- **The user, in book-library:** switch on its private side (one Worker secret, then deploy; see "Still to do" in its `docs/requirements/0006-…` reply).
+- **The user:** sign in once on the live site on the phone (Safari too) and open a private book. This is the one step a person has to press.
 - **The user:** try "Keep my place in Google Drive" once on the live site. The Google app is in "Testing", so only the 3 test users listed in the `public` Google Cloud project can sign in until it is published.
 - **The user:** the site's name. The pages say "Book Reader" for now.
 - **The user:** a contact for licence or takedown questions, if one should be shown on the credits page.
@@ -49,5 +48,5 @@ Kept current by this repo's session. Others read it; only this repo's session wr
 
 ## Next
 
-1. Private books (0003): publish once the two items under "Waiting on" are done, then check on a real phone (Safari too).
+1. Private books (0003): published on 2026-11-30. Close the requirement once the user has opened a private book on the phone.
 2. Possible request to book-library for `format-v2`: the text split by chapter, so a large book does not load in one 43 MB piece.
