@@ -58,6 +58,6 @@ The agreed form, field by field, is in `book-library/docs/requirements/0005-sign
 ### Left open
 
 1. **The user: one Google setting**, before this is published. Steps are in the README under "Google sign-in". Until then the new sign-in fails with "redirect_uri_mismatch", so the live site keeps the old build.
-2. **book-library** builds `/private/` (waiting for the user to agree its plan).
+2. **book-library's private side** is built and was checked together with this reader on its home server (`scripts/private-check-home.ts`, 12 of 12). It is not switched on in the cloud yet: the user sets one Worker secret and deploys it.
 3. Then: publish, and try it on a real phone, Safari too.
 4. The sign-in is kept per browser tab for one hour (as before). The private shelf does not need it: the library's cookie lasts 30 days.
