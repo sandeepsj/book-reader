@@ -110,8 +110,8 @@ The site's address for the steps below is `https://book-reader.sandeepsj0000.wor
 2. APIs & Services, Library: enable "Google Drive API".
 3. Google Auth Platform, Branding: app name, your support email, and the site's address as home page and privacy page (`<site>/credits.html`).
 4. Audience: External. Add yourself as a test user, or press "Publish app" when ready for everyone.
-5. Data Access: add the scope `https://www.googleapis.com/auth/drive.appdata`. Add no other scope.
-6. Clients: Create client, type "Web application". Under "Authorized JavaScript origins" add the site's address (and `http://localhost:5180` for testing). No redirect URI is needed.
+5. Data Access: add the scope `https://www.googleapis.com/auth/drive.appdata` (and `openid` and `email` if the page lists them). Add no other scope.
+6. Clients: Create client, type "Web application". Under "Authorized JavaScript origins" add the site's address (and `http://localhost:5180` for testing). Under "Authorised redirect URIs" add `<site>/signed-in.html` (see above).
 7. Copy the client id (it ends in `.apps.googleusercontent.com`) into `public/config.json` as `googleClientId`, commit and push. A client id is not a secret.
 
 **Does it need Google's security review?** No. Google lists `drive.appdata` as a non-sensitive scope. Non-sensitive scopes need only the basic app check (name, home page, privacy page on an address you control), not the sensitive or restricted review, and no paid security assessment. Sources: [Drive API scopes](https://developers.google.com/workspace/drive/api/guides/api-specific-auth), [Store application-specific data](https://developers.google.com/workspace/drive/api/guides/appdata). While the app is in "Testing", only the test users you list can sign in.
