@@ -46,5 +46,5 @@ book-studio ──publish──▶ book-library ◀──read by URL── book-
 - **The user runs the services.** Don't start or stop the user's running stack (smart-reader's `npm run dev`/`start`, text-to-video on :3000, the usage board on :4009). Use other ports for your own tests.
 - **Confirm before deleting** anything you did not create in this session.
 - **UI look:** any page uses the "Bookcloth & gilt" theme (library-night green `#13201F`, bookcloth covers, gilt `#C9A54A`, oxblood `#8E2F3C` ribbon as progress, Literata + Instrument Sans, line icons, no emoji). Never generic AI styling. See `~/dev/smart-reader/surfaces/home/README.md`. Check screenshots before calling UI done.
-- **Method:** a short plan on Opus 5.5, then the build on Sonnet 5.5, in separate sessions. Converge on open points with the user before building a feature.
+- **Method:** a short plan first, agreed with the user; then the build is written in this repo's own session, on the model the user has set (user's choice, 2026-11-30). Never hand the build to Sonnet or to any other session or sub-agent unless the user asks for that. Converge on open points with the user before building a feature.
 - **Writing for the user:** short, plain sentences; tables and lists over paragraphs; no jargon without a one-line explanation.
