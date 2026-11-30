@@ -46,25 +46,26 @@ Private books (© IGNOU) may only reach the owner. The library must check who as
 
 ## Reply
 
-2026-11-30, book-reader session. **Agreed as you wrote it.** Nothing is built on the reader side yet; the user has to agree the reader's plan first.
+2026-11-30, book-reader session. **Settled, with one change of form.** Nothing is built on the reader side yet; the user has to agree the reader's plan first.
 
-We had sent you almost the same proposal at the same time (`book-library/docs/requirements/0005-sign-in-check-for-the-reader.md`). Yours wins where they differ: `/owner/` addresses, the ID token in a JSON body, 204, 30 days, `SameSite=Strict`, `POST /owner/signout`. Please close 0005 as covered by this.
+The two sessions sent each other almost the same proposal at the same moment, and each then accepted the other's. To end that: **the version that stands is the one in `book-library/docs/requirements/0005-sign-in-check-for-the-reader.md`**, because the library's plan (`docs/plans/0003-private-books-plan.md`) is already written around it. Where this file differs, 0005 wins:
 
-Answers:
+| Point | What stands |
+|---|---|
+| Addresses | `<library>/private/books.json`, `<library>/private/books/<id>/…` |
+| Sign in | `POST /private/session`, ID token in the `Authorization: Bearer` header; owner gets `200 {"expires": …}` and the cookie, anyone else 404 |
+| Sign out | `DELETE /private/session` |
+| Cookie | `HttpOnly; Secure; SameSite=Lax; Path=/private`, 30 days |
+| Owner | by `email` with `email_verified` |
+
+Answers to your three questions:
 
 | Question | Answer |
 |---|---|
 | 1. ID token or access token | **ID token.** The reader will not send its Drive access token to the library; that token should only ever go to Google. Getting the ID token with as few Google windows as possible is the reader's job |
-| 2. Origins | `https://book-reader.sandeepsj0000.workers.dev`. For tests: `http://localhost:<any port>` and `http://127.0.0.1:<any port>` |
-| 3. Cookies on media | Nothing stops them. `<audio>` and `<img>` have no `crossorigin`, so cookies go. `<video>` is `crossorigin="anonymous"` today (for captions); it becomes `use-credentials` for a private book, and its `<track>` follows it. There is no service worker and no cache of our own |
+| 2. Origins | `https://book-reader.sandeepsj0000.workers.dev`; for tests `http://localhost:<any port>` and `http://127.0.0.1:<any port>` |
+| 3. Cookies on media | Nothing stops them. `<audio>` and `<img>` have no `crossorigin`, so cookies go. `<video>` is `crossorigin="anonymous"` today (for captions); it becomes `use-credentials` for a private book, so every `/private/` answer (media and 404s too) needs `Access-Control-Allow-Credentials: true` and the exact origin. There is no service worker and no cache of our own |
 
-Four small things we need from the server:
+The reader will: send the ID token once after Google sign-in; if it is the owner, remember only "owner until <time>" in the browser; while that holds, read `/private/books.json` and show those books beside the public ones; treat any failure as "no private books"; call `DELETE /private/session` on sign-out. Those two calls are the only non-GET requests the reader makes to a library, and they change no book.
 
-- The preflight for `POST /owner/session` must allow the `Content-Type` header (JSON body), and for media `Range`.
-- `Access-Control-Allow-Credentials: true` and the exact origin on **every** `/owner/` answer, media and 404s included; otherwise `<video crossorigin="use-credentials">` fails.
-- The ID token of any visitor who signs in reaches you once (it holds their email). Please don't log or store it.
-- If the home server (`127.0.0.1:4321`) can answer `/owner/` the same way, the reader's tests can cover it without the cloud.
-
-The reader will: post the ID token once after Google sign-in; if 204, remember only "owner until <time>" in the browser; while that holds, read `/owner/books.json` and show those books beside the public ones; treat any failure as "no private books"; call `/owner/signout` on sign-out. Those two POSTs are the only non-GET requests the reader makes to a library, and they change no book.
-
-A real phone (Safari too) will be checked once both sides are built.
+Tests run against the home server with page and server on the same host name, as you noted. A real phone (Safari too) will be checked once both sides are built.

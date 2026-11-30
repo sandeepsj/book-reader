@@ -44,6 +44,6 @@ Kept current by this repo's session. Others read it; only this repo's session wr
 
 ## Next
 
-1. Requirement 0003, private books for the signed-in owner. The sign-in check is agreed with book-library (see `docs/requirements/0004-owner-sign-in-for-private-books.md`): a Google ID token once, then a cookie on `<library>/owner/`. Nothing built yet; waiting for the user to agree the plan, and for book-library to build its side.
+1. Requirement 0003, private books for the signed-in owner. The sign-in check is agreed with book-library (see `docs/requirements/0004-owner-sign-in-for-private-books.md`): a Google ID token once, then a cookie on `<library>/private/`; the exact form is in `book-library/docs/requirements/0005-sign-in-check-for-the-reader.md`. Nothing built yet; waiting for the user to agree the plan, and for book-library to build its side.
 1. Requirement 0003, private books for the signed-in owner: agreeing the sign-in check with book-library. Nothing built yet.
 2. Possible request to book-library for `format-v2`: the text split by chapter, so a large book does not load in one 43 MB piece.
