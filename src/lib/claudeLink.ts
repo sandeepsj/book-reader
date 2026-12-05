@@ -69,7 +69,7 @@ export function discussText(p: DiscussPlace): string {
     p.passage,
     "",
     [
-      p.isPrivate ? "" : `The book's text is available through the book-library connector: get the current chapter with bookId ${p.bookId} and word ${p.wordId}.`,
+      p.isPrivate ? "" : `The book's text is available through the book-library connector: call get_context with bookId "${p.bookId}" and wordId "${p.wordId}". Pass have with the chapters you already got from it (as "${p.bookId}/ch<n>"), so a chapter is not sent twice.`,
       "Also check facts and search the web when that helps. Please don't reveal what comes later in the book unless I ask.",
     ].filter(Boolean).join(" "),
   ].join("\n");

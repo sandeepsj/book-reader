@@ -43,7 +43,7 @@ Kept current by this repo's session. Others read it; only this repo's session wr
 - **The user:** sign in once on the live site on the phone (Safari too) and open a private book. This is the one step a person has to press.
 - **The user:** try "Keep my place in Google Drive" once on the live site. The Google app is in "Testing", so only the 3 test users listed in the `public` Google Cloud project can sign in until it is published.
 - **The user:** try Discuss once on the phone and the TV: Fresh session, then paste the new session's address to keep it.
-- **book-library:** the connector the Discuss text names (`0008-connector-changes-to-0003.md`). Until it is live, Claude has the passage only.
+- **The user:** add book-library's connector in Claude (how: book-library's reply in its `0008-connector-changes-to-0003.md`). The Discuss text names its tool, `get_context` (0006). Until it is added, Claude has the passage only.
 - **The user:** the site's name. The pages say "Book Reader" for now.
 - **The user:** a contact for licence or takedown questions, if one should be shown on the credits page.
 

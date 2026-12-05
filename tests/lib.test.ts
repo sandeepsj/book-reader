@@ -153,13 +153,14 @@ describe("Ask", () => {
     const t = discussText(place);
     expect(t).toContain('"A Made-up Book" by Nobody (bookId made-up), chapter 1: "The Lamp", at word ch1.p2.s1.w1:');
     expect(t).toContain("\n\nA lamp stood on the desk.\n\n");
-    expect(t).toContain("book-library connector: get the current chapter with bookId made-up and word ch1.p2.s1.w1.");
+    expect(t).toContain('book-library connector: call get_context with bookId "made-up" and wordId "ch1.p2.s1.w1". Pass have with the chapters you already got from it (as "made-up/ch<n>")');
     expect(t).toContain("search the web");
     expect(t).toContain("don't reveal what comes later");
   });
   it("leaves the connector out for a private book", () => {
     const t = discussText({ ...place, isPrivate: true });
     expect(t).not.toContain("connector");
+    expect(t).not.toContain("get_context");
     expect(t).toContain("A lamp stood on the desk.");
     expect(t).toContain("don't reveal what comes later");
   });
