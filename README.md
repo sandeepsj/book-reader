@@ -9,9 +9,11 @@ Start here: [CLAUDE.md](CLAUDE.md), [the first requirement](docs/requirements/00
 | Page | File | What it does |
 |---|---|---|
 | Home | `index.html` | The shelf: every book with its cover, author, licence and how far you have read |
-| Reader | `read.html?book=<id>` | Text with narration; the spoken word is marked; play, pause, speed, seek, chapters, pictures, formulas, Ask |
-| Watch | `watch.html?book=<id>` | A book's videos in order, with the narration playing alongside |
+| Reader | `read.html?book=<id>` | Text with narration; the spoken word is marked; play, pause, speed, seek, chapters, pictures, formulas, Discuss |
+| Watch | `watch.html?book=<id>` | A book's videos in order, with the narration playing alongside; Discuss (key `d`) |
 | Credits | `credits.html` (`?book=<id>` for one book) | Source, licence and narration credits for each book; site and privacy notes |
+
+**Discuss** (reader and watch) copies a short text about the place (book id, chapter, word id, the passage; on the watch page the captions just heard) and offers: the visitor's saved Claude Code session for this book, a fresh one at `claude.ai/code?prompt=…`, or a session link to paste and keep. One link per book, kept with the visitor's place (this browser, and their Google Drive when signed in). Only `https://claude.ai/code/…` links are kept. See `src/lib/discuss.ts`.
 
 Reader extras: `?mode=read` (text only), `?mode=listen` (the sentence shown large), `?narration=<id>`.
 

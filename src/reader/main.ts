@@ -4,8 +4,9 @@
 import "../theme/fonts.ts";
 import type { Book, BookSummary, NarrationRef } from "../format/types.ts";
 import { BookIndex } from "../lib/bookIndex.ts";
-import { askLink, askPrompt, passageAround } from "../lib/claudeLink.ts";
+import { discussText, passageAround } from "../lib/claudeLink.ts";
 import { loadConfig, pageUrl } from "../lib/config.ts";
+import { openDiscuss } from "../lib/discuss.ts";
 import { paragraphAnchors, type Anchor } from "../lib/figures.ts";
 import { NotFound, type Library } from "../lib/library.ts";
 import { findBook } from "../lib/owner.ts";
@@ -582,13 +583,19 @@ function updateMediaSession() {
   navigator.mediaSession.metadata = new MediaMetadata({ title: book.chapters[posChapter].title, artist: book.author, album: book.title });
 }
 
-// ---------- Ask: a new chat at claude.ai with this passage, in the visitor's own account ----------
-// window.open must run inside the click, or browsers block it as a popup.
+// ---------- Discuss: the visitor's own Claude Code session for this book (lib/discuss.ts) ----------
+// The panel copies the text and opens windows, so it must open inside the click.
 el.askBtn.addEventListener("click", () => {
   if (!book) return;
   if (isPlaying()) el.audio.pause();
   const ch = book.chapters[posChapter];
-  window.open(askLink(askPrompt(book, ch?.title ?? null, passageAround(ch, curI))), "_blank", "noopener");
+  const w = bi.word(curI);
+  if (!ch || !w) return;
+  const text = discussText({
+    title: book.title, author: book.author, bookId: book.bookId, chapterN: ch.n, chapterTitle: ch.title, wordId: w.id,
+    passage: passageAround(ch, curI), isPrivate: lib.personal,
+  });
+  openDiscuss({ bookId: book.bookId, text, visitor, onClose: () => el.askBtn.focus() });
 });
 
 // ---------- narrations: the listener picks the voice; the place is the word ----------

@@ -5,7 +5,7 @@ Kept current by this repo's session. Others read it; only this repo's session wr
 - **Format version used:** `format-v1` (book-library commit `b05009b`, see `src/format/FORMAT_PIN`)
 - **Live at:** https://book-reader.sandeepsj0000.workers.dev (Cloudflare, static files). Code: https://github.com/sandeepsj/book-reader
 - **Library read:** `https://book-library.sandeepsj0000.workers.dev` (set in `public/config.json`)
-- **Last updated:** 2026-11-30
+- **Last updated:** 2026-12-05
 
 ## Works now (checked)
 
@@ -18,10 +18,12 @@ Kept current by this repo's session. Others read it; only this repo's session wr
 | Watch: video with narration alongside, captions from the library | `npm run smoke` on for-humans-to-know: picture and sound within 0.05 s |
 | Credits: licence and source per book, "computer generated" beside such narrations, non-commercial note | `npm run smoke` |
 | The published site | `npm run smoke` against the live address: 39 of 39 checks (2026-11-30, with the private-books build) |
+| Discuss (0005), reader and watch: copies the text (book id, chapter, word id, passage; captions just heard on watch), Fresh session opens `claude.ai/code?prompt=…`, a pasted session link is kept per book and reopened after a reload, Forget, other sites' links refused, arrow keys and `d` key, page keys don't reach the player | `npm run smoke` (30 Discuss checks at 390 px and 1280 px); `npm test` (text, link check, captions passage, saving rules) |
+| `claude.ai/code?prompt=…` fills the box and waits for Enter (with a "Use caution" note) | Tried once in Chrome on the laptop, signed in; not sent |
 | A book that is not in the library says so | `npm run smoke` |
 | The pages only send GET requests, only to the site and the library | `npm run smoke` (239 requests) |
 | No generation controls or local-service calls in the built pages | `npm test` (`tests/forbidden.test.ts`) |
-| Sync, position storage, joining with Drive, Drive file calls (against a stand-in) | `npm test` (58 tests) |
+| Sync, position storage, joining with Drive, Drive file calls (against a stand-in) | `npm test` (65 tests) |
 | Private books, reader side (published 2026-11-30): one Google window; the accepted visitor sees the private book, reads it with narration, watches it with captions; anyone else sees no change; sign-out removes it; no secret in any address | `npm run private-check`: 24 of 24 against a stand-in library and a stand-in Google; screenshots at 390 px and 1280 px |
 | Private books against book-library's real home server (their code, a stand-in Google that signs real tokens): sign-in accepted, private JSON, `<audio>`, `<video>` with seeking, captions all load with the cookie; another account and a forged token get 404; sign-out ends it | `scripts/private-check-home.ts`: 12 of 12 |
 
@@ -33,12 +35,15 @@ Kept current by this repo's session. Others read it; only this repo's session wr
 | Private books against the live library, signed in | The live private side answers as agreed signed out (preflight names this site; `/private/books.json` is 404). Signed in needs the real Google window |
 | Formulas drawn with KaTeX | No public book has transcribed formulas; the code is carried over from smart-reader unchanged |
 | A real phone and Safari | Checked in Chrome at phone width only |
+| Discuss on a phone and a TV browser, and the saved link following to another device through Drive | Needs a person on those devices; Drive saving was checked against a stand-in only |
 | The home library server (`?library=http://127.0.0.1:4321`) | It was not running |
 
 ## Waiting on
 
 - **The user:** sign in once on the live site on the phone (Safari too) and open a private book. This is the one step a person has to press.
 - **The user:** try "Keep my place in Google Drive" once on the live site. The Google app is in "Testing", so only the 3 test users listed in the `public` Google Cloud project can sign in until it is published.
+- **The user:** try Discuss once on the phone and the TV: Fresh session, then paste the new session's address to keep it.
+- **book-library:** the connector the Discuss text names (`0008-connector-changes-to-0003.md`). Until it is live, Claude has the passage only.
 - **The user:** the site's name. The pages say "Book Reader" for now.
 - **The user:** a contact for licence or takedown questions, if one should be shown on the credits page.
 

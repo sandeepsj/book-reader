@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BookIndex } from "../src/lib/bookIndex.ts";
-import { askLink, askPrompt, passageAround } from "../src/lib/claudeLink.ts";
+import { cleanSessionUrl, discussText, freshSessionUrl, passageAround, passageFromCaptions } from "../src/lib/claudeLink.ts";
 import { pickLibrary } from "../src/lib/config.ts";
 import { paragraphAnchors } from "../src/lib/figures.ts";
 import { chapterIdOf, isWordId, parseId, sentenceIdOf } from "../src/lib/ids.ts";
@@ -148,12 +148,40 @@ describe("Ask", () => {
     expect(passageAround(book.chapters[0], i, 40)).toBe("Nobody had lit it for years.");
     expect(passageAround(book.chapters[0], i, 72)).toBe("A lamp stood on the desk. It was green.\n\nNobody had lit it for years.");
   });
-  it("opens claude.ai with the passage and the book's name", () => {
-    const url = askLink(askPrompt(book, "The Lamp", "A lamp stood on the desk."));
-    expect(url.startsWith("https://claude.ai/new?q=")).toBe(true);
-    const q = decodeURIComponent(url.split("?q=")[1]);
-    expect(q).toContain('"A Made-up Book" by Nobody, in "The Lamp"');
-    expect(q).toContain("A lamp stood on the desk.");
+  const place = { title: "A Made-up Book", author: "Nobody", bookId: "made-up", chapterN: 1, chapterTitle: "The Lamp", wordId: "ch1.p2.s1.w1", passage: "A lamp stood on the desk.", isPrivate: false };
+  it("says the book, the chapter, the word and the passage, and points at the connector", () => {
+    const t = discussText(place);
+    expect(t).toContain('"A Made-up Book" by Nobody (bookId made-up), chapter 1: "The Lamp", at word ch1.p2.s1.w1:');
+    expect(t).toContain("\n\nA lamp stood on the desk.\n\n");
+    expect(t).toContain("book-library connector: get the current chapter with bookId made-up and word ch1.p2.s1.w1.");
+    expect(t).toContain("search the web");
+    expect(t).toContain("don't reveal what comes later");
+  });
+  it("leaves the connector out for a private book", () => {
+    const t = discussText({ ...place, isPrivate: true });
+    expect(t).not.toContain("connector");
+    expect(t).toContain("A lamp stood on the desk.");
+    expect(t).toContain("don't reveal what comes later");
+  });
+  it("opens a fresh Claude Code session with the text typed in", () => {
+    const url = freshSessionUrl("a & b?");
+    expect(url).toBe("https://claude.ai/code?prompt=a%20%26%20b%3F");
+  });
+  it("keeps only Claude Code session addresses", () => {
+    expect(cleanSessionUrl(" https://claude.ai/code/session_01AbC ")).toBe("https://claude.ai/code/session_01AbC");
+    expect(cleanSessionUrl("https://claude.ai/code/session_01AbC?x=1#y")).toBe("https://claude.ai/code/session_01AbC");
+    for (const bad of ["http://claude.ai/code/session_1", "https://claude.ai.evil.com/code/session_1", "https://evil.com/code/session_1",
+      "javascript:alert(1)", "https://claude.ai/new", "https://claude.ai/code", "https://claude.ai/code/", "https://x@claude.ai/code/session_1",
+      "https://claude.ai:8443/code/session_1", "https://claude.ai/code/../new", "not a link", ""]) expect(cleanSessionUrl(bad), bad).toBeNull();
+  });
+  it("takes the words just heard from the captions, without the word times", () => {
+    const vtt = "WEBVTT\n\n00:00:00.750 --> 00:00:02.725\nPart <00:00:01.000>I: <00:00:01.375>Commodities\n\n00:00:04.775 --> 00:00:06.500\nChapter <00:00:05.100>One\n\n00:01:04.000 --> 00:01:06.000\nLater on.\n";
+    expect(passageFromCaptions(vtt, 5)).toBe("Part I: Commodities Chapter One");
+    expect(passageFromCaptions(vtt, 2)).toBe("Part I: Commodities");
+    expect(passageFromCaptions(vtt, 70)).toBe("Part I: Commodities Chapter One Later on.");
+    expect(passageFromCaptions(vtt, 70, 21)).toBe("…Chapter One Later on.");
+    expect(passageFromCaptions(vtt, 70, 20)).toBe("…One Later on.");
+    expect(passageFromCaptions("", 5)).toBe("");
   });
 });
 

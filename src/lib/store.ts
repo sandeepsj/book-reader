@@ -1,5 +1,6 @@
 // A visitor's own data: where they are in each book, and their speed and layout. It lives in this browser
 // (localStorage) and, if they sign in, in one small JSON file in their own Google Drive. Nothing is sent to us.
+import { cleanSessionUrl } from "./claudeLink.ts";
 
 export interface Place {
   wordId: string;
@@ -9,6 +10,8 @@ export interface Place {
   /** ISO time this place was set; the newer one wins when two copies meet. */
   updatedAt: string;
 }
+/** The visitor's Claude Code session for a book (Discuss). url null: they forgot it, which must win over an older copy. */
+export interface SavedSession { url: string | null; updatedAt: string }
 /** pages: two-page spread turned by hand. scroll: one long page. focus: the line being read stays at one height, the rest fades. */
 export type Layout = "pages" | "scroll" | "focus";
 export interface VisitorData {
@@ -20,6 +23,8 @@ export interface VisitorData {
   settingsAt: string;
   /** ISO time the visitor picked a layout themselves; the epoch means never, and the page picks one for the screen. */
   layoutAt: string;
+  /** Per book: the Claude Code session the visitor discusses it in. */
+  sessions: Record<string, SavedSession>;
 }
 
 export const KEY = "book-reader.v1";
@@ -27,7 +32,7 @@ export const SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2];
 const EPOCH = "1970-01-01T00:00:00.000Z";
 
 export function emptyData(): VisitorData {
-  return { v: 1, books: {}, speed: 1, layout: "pages", settingsAt: EPOCH, layoutAt: EPOCH };
+  return { v: 1, books: {}, speed: 1, layout: "pages", settingsAt: EPOCH, layoutAt: EPOCH, sessions: {} };
 }
 
 /** Anything read from storage or Drive is checked field by field; what doesn't fit is dropped. */
@@ -41,7 +46,7 @@ export function sanitize(raw: unknown): VisitorData {
   if (isIso(r.layoutAt)) out.layoutAt = r.layoutAt;
   if (r.books && typeof r.books === "object") {
     for (const [id, p] of Object.entries(r.books as Record<string, unknown>)) {
-      if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id) || !p || typeof p !== "object") continue;
+      if (!BOOK_ID.test(id) || !p || typeof p !== "object") continue;
       const q = p as Record<string, unknown>;
       if (typeof q.wordId !== "string" || !Number.isInteger(q.wordIndex) || (q.wordIndex as number) < 0 || !isIso(q.updatedAt)) continue;
       out.books[id] = {
@@ -50,8 +55,19 @@ export function sanitize(raw: unknown): VisitorData {
       };
     }
   }
+  if (r.sessions && typeof r.sessions === "object") {
+    for (const [id, v] of Object.entries(r.sessions as Record<string, unknown>)) {
+      if (!BOOK_ID.test(id) || !v || typeof v !== "object") continue;
+      const q = v as Record<string, unknown>;
+      if (!isIso(q.updatedAt)) continue;
+      if (q.url === null) { out.sessions[id] = { url: null, updatedAt: q.updatedAt }; continue; }
+      const url = typeof q.url === "string" ? cleanSessionUrl(q.url) : null;
+      if (url) out.sessions[id] = { url, updatedAt: q.updatedAt };
+    }
+  }
   return out;
 }
+const BOOK_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 /** Has the visitor ever picked a layout? (Until then the page chooses one for the screen. Changing the speed does not count.) */
 export const choseLayout = (d: VisitorData): boolean => Date.parse(d.layoutAt) > 0;
 const isIso = (v: unknown): v is string => typeof v === "string" && !Number.isNaN(Date.parse(v));
@@ -67,11 +83,16 @@ export function merge(a: VisitorData, b: VisitorData): VisitorData {
     const x = a.books[id], y = b.books[id];
     out.books[id] = !x ? y : !y ? x : Date.parse(y.updatedAt) > Date.parse(x.updatedAt) ? y : x;
   }
+  for (const id of new Set([...Object.keys(a.sessions), ...Object.keys(b.sessions)])) {
+    const x = a.sessions[id], y = b.sessions[id];
+    out.sessions[id] = !x ? y : !y ? x : Date.parse(y.updatedAt) > Date.parse(x.updatedAt) ? y : x;
+  }
   return out;
 }
 
 export const same = (a: VisitorData, b: VisitorData): boolean => JSON.stringify(canon(a)) === JSON.stringify(canon(b));
-const canon = (d: VisitorData) => ({ ...d, books: Object.fromEntries(Object.entries(d.books).sort(([x], [y]) => (x < y ? -1 : 1))) });
+const sorted = <T>(r: Record<string, T>) => Object.fromEntries(Object.entries(r).sort(([x], [y]) => (x < y ? -1 : 1)));
+const canon = (d: VisitorData) => ({ ...d, books: sorted(d.books), sessions: sorted(d.sessions) });
 
 export interface KeyValue { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void }
 

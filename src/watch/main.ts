@@ -3,7 +3,9 @@
 // from the library's .vtt file; they are off at first because the videos already show the words.
 import "../theme/fonts.ts";
 import type { VideoPart } from "../format/types.ts";
+import { discussText, passageFromCaptions } from "../lib/claudeLink.ts";
 import { loadConfig, pageUrl } from "../lib/config.ts";
+import { openDiscuss } from "../lib/discuss.ts";
 import { NotFound } from "../lib/library.ts";
 import { findBook } from "../lib/owner.ts";
 import { fmtClock } from "../lib/seek.ts";
@@ -18,7 +20,7 @@ const el = {
   start: $<HTMLButtonElement>("start"), cardLink: $<HTMLAnchorElement>("card-link"), cardHome: $<HTMLAnchorElement>("card-home"),
   controls: $("controls"), part: $<HTMLSelectElement>("part"), back: $<HTMLButtonElement>("back"), play: $<HTMLButtonElement>("play"), fwd: $<HTMLButtonElement>("fwd"),
   speed: $<HTMLSelectElement>("speed"), cc: $<HTMLButtonElement>("cc"), full: $<HTMLButtonElement>("full"), toast: $("toast"),
-  home: $<HTMLAnchorElement>("home"), read: $<HTMLAnchorElement>("read"), credits: $<HTMLAnchorElement>("credits"),
+  home: $<HTMLAnchorElement>("home"), discuss: $<HTMLButtonElement>("discuss"), read: $<HTMLAnchorElement>("read"), credits: $<HTMLAnchorElement>("credits"),
   seek: $("seek"), seekTrack: $("seek-track"), seekNow: $("seek-now"), seekLeft: $("seek-left"), seekBubble: $("seek-bubble"), page: $("page"), captions: $("captions"),
 };
 paintIcons();
@@ -132,9 +134,17 @@ async function watch() {
     el.captions.hidden = !cue;
     if (cue) el.captions.textContent = cue.text.replace(/<[^>]*>/g, ""); // the file marks each word's time inside the line
   };
+  // the captions as text too, fetched with the picture: Discuss needs them inside the click, without waiting
+  const captionText = new Map<string, string>();
+  const fetchCaptions = (p: VideoPart) => {
+    if (captionText.has(p.id)) return;
+    captionText.set(p.id, "");
+    lib.bookText(bookId!, p.captions).then((t) => captionText.set(p.id, t)).catch(() => captionText.delete(p.id));
+  };
   function setPicture(p: VideoPart) {
     if (videoPart === p.id) return;
     videoPart = p.id;
+    fetchCaptions(p);
     el.video.replaceChildren();
     el.video.src = lib.bookUrl(bookId!, p.video);
     const track = document.createElement("track");
@@ -211,6 +221,21 @@ async function watch() {
     await loadPart(Number(el.part.value), parts[Number(el.part.value)].clip.start);
     if (was) void playNow(); else savePlace("event");
   };
+  // ---- Discuss: the visitor's own Claude Code session for this book (lib/discuss.ts) ----
+  el.discuss.onclick = () => {
+    if (playing()) el.audio.pause();
+    const p = parts[k], tl = timeline(p);
+    const t = el.audio.currentTime;
+    const w = tl && (wordAtTime(tl, t) ?? tl.words[0]);
+    const ch = chapterOf(p);
+    // the captions start at the video's own zero; the narration's time is ahead of it by the clip's start
+    const passage = passageFromCaptions(captionText.get(p.id) ?? "", t - p.clip.start);
+    const text = discussText({
+      title: summary.title, author: summary.author, bookId: bookId!, chapterN: ch?.n ?? 0, chapterTitle: ch?.title ?? p.chapterId,
+      wordId: w?.id ?? ch?.id ?? p.chapterId, passage: passage || "(The words just heard could not be loaded.)", isPrivate: lib.personal,
+    });
+    openDiscuss({ bookId: bookId!, text, visitor, onClose: () => { el.discuss.focus(); wake(); } });
+  };
   el.cc.onclick = () => { captionsOn = !captionsOn; el.cc.setAttribute("aria-pressed", String(captionsOn)); applyCaptions(); };
   el.video.addEventListener("loadedmetadata", applyCaptions);
   el.full.onclick = () => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
@@ -251,6 +276,7 @@ async function watch() {
     else if (e.key === "ArrowRight") seekBy(10);
     else if (e.key === "c") el.cc.click();
     else if (e.key === "f") el.full.click();
+    else if (e.key === "d") el.discuss.click();
   });
   // a click on the picture brings the bar back; a second click pauses or plays
   el.video.addEventListener("click", () => { if (el.controls.classList.contains("idle")) wake(); else toggle(); });

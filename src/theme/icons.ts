@@ -9,6 +9,8 @@ export const ICON = {
   ask: svg(`<path d="M4.5 5.5h15a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H11l-4.5 3.5v-3.5h-2a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z"/><path d="M8 10h8M8 13h5"/>`),
   shelf: svg(`<path d="M4 4.5h3.5v15H4zM9.5 4.5H13v15H9.5zM15 5.6l3.3-.9 3.7 14-3.3.9z"/><path d="M3 19.5h18"/>`),
   contents: svg(`<path d="M8 6.5h12M8 12h12M8 17.5h12"/><path d="M4 6.5h.01M4 12h.01M4 17.5h.01" stroke-width="2.4"/>`),
+  plus: svg(`<path d="M12 5v14M5 12h14"/>`),
+  link: svg(`<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>`),
   close: svg(`<path d="M6 6l12 12M18 6 6 18"/>`),
   play: svg(`<path d="M8 5.5v13l10.5-6.5z"/>`),
   pause: svg(`<path d="M8.5 5.5v13M15.5 5.5v13"/>`),

@@ -53,6 +53,13 @@ export class Visitor {
     this.data.books[bookId] = { ...place, updatedAt: new Date().toISOString() };
     this.save(why);
   }
+  /** The Claude Code session this book is discussed in, if the visitor kept one. */
+  claudeSession(bookId: string): string | null { return this.data.sessions[bookId]?.url ?? null; }
+  /** Keep (or, with null, forget) that session: in this browser now, in Drive soon after. */
+  setClaudeSession(bookId: string, url: string | null): void {
+    this.data.sessions[bookId] = { url, updatedAt: new Date().toISOString() };
+    this.save("event");
+  }
   setSpeed(speed: number): void { this.data.speed = speed; this.data.settingsAt = new Date().toISOString(); this.save("event"); }
   setLayout(layout: Layout): void { this.data.layout = layout; this.data.layoutAt = new Date().toISOString(); this.save("event"); }
 

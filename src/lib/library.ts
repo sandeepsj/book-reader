@@ -47,6 +47,13 @@ export class Library {
   }
   summary(bookId: string): Promise<BookSummary> { return this.json(this.bookUrl(bookId, "summary.json")); }
   book(bookId: string, onProgress?: (loadedBytes: number) => void): Promise<Book> { return this.json(this.bookUrl(bookId, "book.json"), onProgress); }
+  /** A book's text file (a video's captions), as text. */
+  async bookText(bookId: string, path: string): Promise<string> {
+    const url = this.bookUrl(bookId, path);
+    const r = await (this.personal ? fetch(url, { credentials: "include", cache: "no-store" }) : fetch(url));
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return r.text();
+  }
   timings(bookId: string, path: string): Promise<Timings> { return this.json(this.bookUrl(bookId, path)); }
   videos(bookId: string, path: string): Promise<VideoIndex> { return this.json(this.bookUrl(bookId, path)); }
 }

@@ -96,3 +96,23 @@ describe("the file in Google Drive", () => {
     expect(savedToken(mem())).toBeNull();
   });
 });
+
+describe("Discuss: the Claude Code session kept per book", () => {
+  const at = (s: string) => `2026-12-05T10:00:${s}.000Z`;
+  const url = "https://claude.ai/code/session_01AbC";
+  it("keeps only session addresses, and keeps a forgotten one as forgotten", () => {
+    const d = sanitize({ sessions: { ok: { url, updatedAt: at("01") }, gone: { url: null, updatedAt: at("01") }, evil: { url: "https://evil.com/code/x", updatedAt: at("01") }, "Bad Id": { url, updatedAt: at("01") }, nodate: { url } } });
+    expect(d.sessions).toEqual({ ok: { url, updatedAt: at("01") }, gone: { url: null, updatedAt: at("01") } });
+    expect(sanitize({}).sessions).toEqual({});
+  });
+  it("the newer one wins when two copies meet, forgetting included", () => {
+    const a = data({}, { sessions: { x: { url, updatedAt: at("01") }, y: { url, updatedAt: at("05") } } });
+    const b = data({}, { sessions: { x: { url: null, updatedAt: at("02") }, y: { url: "https://claude.ai/code/session_old", updatedAt: at("03") }, z: { url, updatedAt: at("01") } } });
+    expect(merge(a, b).sessions).toEqual({ x: { url: null, updatedAt: at("02") }, y: { url, updatedAt: at("05") }, z: { url, updatedAt: at("01") } });
+    expect(same(merge(a, b), merge(b, a))).toBe(true);
+  });
+  it("a copy written by an older page (no sessions) loses nothing", () => {
+    const a = data({}, { sessions: { x: { url, updatedAt: at("01") } } });
+    expect(merge(a, sanitize({ v: 1, books: {} })).sessions).toEqual(a.sessions);
+  });
+});

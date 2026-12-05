@@ -1,0 +1,49 @@
+/* The Discuss panel: a gilt-ruled plate of library-night green, the same on the reader and the watch page. */
+.discuss {
+  --night: #13201F; --cloth: #23413A; --parchment: #E8E3D5; --muted: #9AA8A2; --gilt: #C9A54A; --gilt-hi: #EAD08A; --oxblood: #8E2F3C;
+  width: min(30rem, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; box-sizing: border-box;
+  padding: 22px 24px 20px; border: 1px solid rgb(201 165 74 / .55); border-radius: 6px;
+  outline: 1px solid rgb(201 165 74 / .2); outline-offset: 4px;
+  background: radial-gradient(60rem 30rem at 50% -10%, var(--cloth), var(--night) 70%); color: var(--parchment);
+  font: 15px/1.45 "Instrument Sans Variable", "Instrument Sans", system-ui, sans-serif;
+  box-shadow: 0 24px 60px rgb(0 0 0 / .55);
+}
+.discuss::backdrop { background: rgb(8 14 13 / .62); backdrop-filter: blur(2px); }
+.discuss :focus-visible { outline: 2px solid var(--gilt); outline-offset: 3px; }
+.dz-head { display: flex; align-items: center; gap: 12px; }
+.dz-title { margin: 0; flex: 1; font: 600 1.35rem/1.2 "Literata Variable", "Literata", Georgia, serif; color: var(--gilt-hi); }
+.dz-close { width: 36px; height: 36px; padding: 6px; border-radius: 50%; border: 1px solid transparent; background: none; color: var(--muted); cursor: pointer; }
+.dz-close:hover { color: var(--parchment); border-color: rgb(201 165 74 / .4); }
+.dz-close svg, .dz-ico svg { width: 100%; height: 100%; display: block; }
+.dz-rule { display: block; width: 56px; height: 1px; margin: 10px 0 12px; background: rgb(201 165 74 / .7); }
+.dz-status { margin: 0 0 14px; font: italic 400 1rem/1.4 "Literata Variable", "Literata", Georgia, serif; }
+.dz-manual { width: 100%; box-sizing: border-box; height: 8rem; margin: 0 0 14px; padding: 8px 10px; border-radius: 4px; resize: vertical;
+  background: rgb(0 0 0 / .25); color: var(--parchment); border: 1px solid rgb(201 165 74 / .35); font: 13px/1.4 ui-monospace, monospace; }
+.dz-manual[hidden] { display: none; }
+.dz-choices { display: flex; flex-direction: column; gap: 10px; }
+.dz-btn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 10px 16px; box-sizing: border-box;
+  border-radius: 999px; border: 1px solid rgb(201 165 74 / .45); background: rgb(0 0 0 / .18); color: var(--parchment);
+  font-family: inherit; font-weight: 500; font-size: 1rem; line-height: 1.2; text-align: left; cursor: pointer; }
+.dz-btn:hover, .dz-btn:focus-visible { border-color: var(--gilt); background: rgb(201 165 74 / .08); }
+.dz-btn.primary { background: var(--oxblood); border-color: var(--oxblood); color: #F7ECE8; }
+.dz-btn.primary:hover, .dz-btn.primary:focus-visible { background: #A13846; }
+.dz-ico { flex: none; width: 20px; height: 20px; color: var(--gilt); }
+.dz-btn.primary .dz-ico { color: var(--gilt-hi); }
+.dz-paste { margin-top: 16px; padding-top: 14px; border-top: 1px solid rgb(201 165 74 / .25); }
+.dz-paste[hidden] { display: none; }
+.dz-label { display: block; margin-bottom: 8px; color: var(--parchment); }
+.dz-row { display: flex; gap: 8px; }
+.dz-row input { flex: 1; min-width: 0; min-height: 44px; padding: 8px 12px; border-radius: 6px; box-sizing: border-box;
+  border: 1px solid rgb(201 165 74 / .45); background: rgb(0 0 0 / .3); color: var(--parchment); font: inherit; }
+.dz-row input::placeholder { color: var(--muted); }
+.dz-row .dz-btn { width: auto; flex: none; }
+.dz-err { margin: 8px 0 0; color: #E8A3AC; font-size: .9rem; }
+.dz-err[hidden] { display: none; }
+.dz-saved { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-top: 18px; padding-top: 12px;
+  border-top: 1px solid rgb(201 165 74 / .2); color: var(--muted); font-size: .88rem; }
+.dz-saved-label { font-style: italic; font-family: "Literata Variable", "Literata", Georgia, serif; }
+.dz-saved-url { flex: 1 1 12rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--parchment); }
+.dz-actions { display: inline-flex; gap: 14px; }
+.dz-link { background: none; border: 0; padding: 4px 2px; color: var(--gilt); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.dz-link:hover { color: var(--gilt-hi); }
+@media (min-width: 1600px) { .discuss { font-size: 18px; width: 36rem; } } /* the TV across the room */

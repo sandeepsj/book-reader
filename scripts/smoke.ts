@@ -22,6 +22,9 @@ const errors: string[] = [];
 
 async function open(size: keyof typeof SIZES, path: string, scheme: "dark" | "light" = "dark"): Promise<Page> {
   const ctx = await browser.newContext({ viewport: SIZES[size], colorScheme: scheme, deviceScaleFactor: size === "phone" ? 2 : 1, hasTouch: size === "phone" });
+  await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(BASE).origin });
+  // Discuss opens claude.ai: record the address instead of going there
+  await ctx.addInitScript(() => { (window as unknown as { opened: string[] }).opened = []; window.open = (u?: string | URL) => { (window as unknown as { opened: string[] }).opened.push(String(u)); return null; }; });
   const page = await ctx.newPage();
   page.on("request", (r) => requests.push({ method: r.method(), url: r.url() }));
   page.on("pageerror", (e) => errors.push(`${path}: ${e.message}`));
@@ -169,6 +172,70 @@ if (want("missing")) {
   await ready(page, 30_000);
   check("a book that is not there: says so", (await page.locator("#book-title").innerText()) === "This book is not available");
   await shot(page, "read-missing");
+  await page.context().close();
+}
+
+// Discuss: the text is copied, a fresh session is a claude.ai/code link with it, a pasted session is kept and reopened
+const opened = (page: Page) => page.evaluate(() => (window as unknown as { opened: string[] }).opened.slice());
+const clip = (page: Page) => page.evaluate(() => navigator.clipboard.readText());
+if (want("discuss")) for (const size of ["desktop", "phone"] as const) {
+  const page = await open(size, `read.html?book=${sample}`);
+  await ready(page);
+  await page.click("#btn-play");
+  await page.waitForFunction(() => (document.getElementById("audio") as HTMLAudioElement).currentTime > 2, null, { timeout: 60_000 });
+  await page.click("#btn-ask");
+  await page.waitForSelector("#discuss[open][data-copied]");
+  check(`discuss read ${size}: the panel opens and the narration pauses`, await page.evaluate(() => (document.getElementById("audio") as HTMLAudioElement).paused));
+  const text = await clip(page);
+  check(`discuss read ${size}: the text is copied, with the book id and the word id`, text.includes(`(bookId ${sample})`) && /at word ch\d+\.p\d+\.s\d+\.w\d+:/.test(text) && text.includes("book-library connector"), text.split("\n")[0]);
+  check(`discuss read ${size}: no saved session yet`, (await page.locator("#dz-mine").count()) === 0);
+  await shot(page, `discuss-read-${size}`);
+  await page.click("#dz-fresh");
+  const fresh = (await opened(page)).at(-1) ?? "";
+  check(`discuss read ${size}: Fresh session opens claude.ai/code with the text`, fresh.startsWith("https://claude.ai/code?prompt=") && decodeURIComponent(fresh.split("?prompt=")[1]) === text, fresh.slice(0, 60));
+  await page.fill("#dz-url", "https://claude.ai.evil.com/code/session_x");
+  await page.keyboard.press("Enter");
+  check(`discuss read ${size}: another site's link is refused`, await page.locator(".dz-err").isVisible() && (await page.locator("#dz-mine").count()) === 0);
+  const mine = `https://claude.ai/code/session_smoke${size}`;
+  await page.fill("#dz-url", mine);
+  await page.keyboard.press("Enter");
+  check(`discuss read ${size}: a session link is kept for the book`, (await page.locator("#dz-mine").count()) === 1 && (await page.locator(".dz-saved-url").innerText()).includes("session_smoke"));
+  await shot(page, `discuss-read-${size}-saved`);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(300); // the dialog's close event comes a moment after the key
+  check(`discuss read ${size}: Escape closes the panel`, (await page.locator("#discuss").count()) === 0);
+  await page.reload();
+  await ready(page);
+  await page.click("#btn-ask");
+  await page.waitForSelector("#discuss[open]");
+  await page.click("#dz-mine");
+  check(`discuss read ${size}: after a reload, Open my session opens the kept one`, (await opened(page)).at(-1) === mine);
+  await page.click("#btn-ask");
+  await page.click("#dz-forget");
+  check(`discuss read ${size}: Forget removes it`, (await page.locator("#dz-mine").count()) === 0);
+  await page.context().close();
+}
+if (want("discuss") && filmed) for (const size of ["desktop", "phone"] as const) {
+  const page = await open(size, `watch.html?book=${filmed}`);
+  await ready(page);
+  await page.click("#start");
+  await page.waitForFunction(() => (document.getElementById("audio") as HTMLAudioElement).currentTime > 12, null, { timeout: 90_000 });
+  await page.mouse.move(200, 200);
+  await page.click("#discuss");
+  await page.waitForSelector("#discuss[open][data-copied]");
+  check(`discuss watch ${size}: the panel opens and the narration pauses`, await page.evaluate(() => (document.getElementById("audio") as HTMLAudioElement).paused));
+  const text = await clip(page);
+  const passage = text.split("\n\n")[1] ?? "";
+  check(`discuss watch ${size}: the text has the word id and the words just heard`, /at word ch\d+\.p\d+\.s\d+\.w\d+:/.test(text) && passage.length > 20 && !passage.includes("could not be loaded"), passage.slice(-70));
+  await page.keyboard.press("ArrowDown");
+  check(`discuss watch ${size}: the arrow keys move between the choices (TV remote)`, await page.evaluate(() => document.activeElement?.id === "dz-paste"));
+  await page.keyboard.press(" ");
+  await page.waitForTimeout(300);
+  check(`discuss watch ${size}: the page's keys don't reach the player`, await page.evaluate(() => (document.getElementById("audio") as HTMLAudioElement).paused));
+  await shot(page, `discuss-watch-${size}`);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("d");
+  check(`discuss watch ${size}: the d key opens it`, (await page.locator("#discuss[open]").count()) === 1);
   await page.context().close();
 }
 
