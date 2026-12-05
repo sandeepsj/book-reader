@@ -73,6 +73,9 @@ a { color: inherit; }
 .controls .play svg { width: 24px; height: 24px; }
 .controls button:hover, .controls a.btn:hover { border-color: var(--gilt); }
 .controls button[aria-pressed="true"] { background: rgb(201 165 74 / .18); border-color: var(--gilt); color: var(--gilt-hi); }
+.controls .discuss-btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px 0 12px; font-weight: 500;
+  border-color: rgb(201 165 74 / .6); color: var(--parchment); }
+.controls .discuss-btn svg { color: var(--gilt); }
 .controls .sep { width: 1px; height: 22px; background: rgb(201 165 74 / .2); }
 .controls #part { max-width: min(20rem, 60vw); }
 @media (max-width: 560px) { .controls { bottom: 10px; padding: 8px 10px; } .controls .row { gap: 6px; } .controls .sep { display: none; } .seek { min-width: 0; width: 88vw; } }
@@ -91,5 +94,5 @@ a { color: inherit; }
   .controls #part { order: -2; flex: 1 1 100%; width: 100%; min-width: 0; max-width: 100%; }
   .controls .row { width: 100%; }
   .controls .sep { display: block; order: 1; flex: 0 0 100%; width: auto; height: 0; background: none; }
-  .controls #home, .controls #full, .controls #read, .controls #credits { order: 2; }
+  .controls #home, .controls #full, .controls #discuss, .controls #read, .controls #credits { order: 2; }
 }

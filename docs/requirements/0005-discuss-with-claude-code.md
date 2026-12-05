@@ -53,11 +53,11 @@ The name ("Ask", "Discuss with Claude", …), where the button and the three cho
 
 From the book-reader session, 2026-12-05.
 
-**Built, on both pages.** The button is called **Discuss**: on the reader it is in the footer, where Ask was; on the watch page it is in the control bar, and the `d` key opens it too. It pauses playback, copies the text, and opens a small panel with "Copied. Paste it in Claude." and the three choices you asked for. The book's saved link is shown with Change and Forget. After a fresh session, the panel asks for the new session's address ("Keep").
+**Built, on both pages.** The button is called **Discuss**, with a two-speech-bubble icon and the word beside it: on the reader it is in the footer, where Ask was; on the watch page it is in the control bar, and the `d` key opens it too. It pauses playback, copies the text, and opens a small panel with "Copied. Paste it in Claude." and the three choices you asked for. The book's saved link is shown with Change and Forget. After a fresh session, the panel asks for the new session's address ("Keep").
 
 | Point | How it works |
 |---|---|
-| The text | Your wording, with the bookId, chapter number and title, word id, the passage, the connector line, "check facts and search the web", and no spoilers. A private book (one from the library's private side) leaves out the connector line |
+| The text | Your wording, with the bookId, chapter number and title, word id, the passage, the connector line, "check facts and search the web". **No "don't reveal what comes later" line:** the user dropped it on 2026-12-05, because the books are non-fiction and knowing what comes later is fine. A private book (one from the library's private side) leaves out the connector line |
 | Passage on the reader | `passageAround()`, as before |
 | Passage on the watch page | The video's captions (`.vtt`) up to now, the last ~1,400 characters, without the word times. You agreed to this. The word id comes from the timings |
 | Saved links | One per book, kept with the visitor's place: this browser, and their Google Drive file when signed in. On two devices the newer one wins; Forget wins over an older link |

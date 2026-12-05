@@ -155,14 +155,13 @@ describe("Ask", () => {
     expect(t).toContain("\n\nA lamp stood on the desk.\n\n");
     expect(t).toContain('book-library connector: call get_context with bookId "made-up" and wordId "ch1.p2.s1.w1". Pass have with the chapters you already got from it (as "made-up/ch<n>")');
     expect(t).toContain("search the web");
-    expect(t).toContain("don't reveal what comes later");
+    expect(t).not.toContain("reveal"); // the books are non-fiction: knowing what comes later is fine (the user, 2026-12-05)
   });
   it("leaves the connector out for a private book", () => {
     const t = discussText({ ...place, isPrivate: true });
     expect(t).not.toContain("connector");
     expect(t).not.toContain("get_context");
     expect(t).toContain("A lamp stood on the desk.");
-    expect(t).toContain("don't reveal what comes later");
   });
   it("opens a fresh Claude Code session with the text typed in", () => {
     const url = freshSessionUrl("a & b?");
