@@ -5,7 +5,7 @@ Kept current by this repo's session. Others read it; only this repo's session wr
 - **Format version used:** `format-v1` (book-library commit `b05009b`, see `src/format/FORMAT_PIN`)
 - **Live at:** https://book-reader.sandeepsj0000.workers.dev (Cloudflare, static files). Code: https://github.com/sandeepsj/book-reader
 - **Library read:** `https://book-library.sandeepsj0000.workers.dev` (set in `public/config.json`)
-- **Last updated:** 2026-12-05
+- **Last updated:** 2026-12-08
 
 ## Works now (checked)
 
@@ -16,6 +16,7 @@ Kept current by this repo's session. Others read it; only this repo's session wr
 | Focus layout: the line being read keeps its height (moved 1 px in 20 s of playing), other lines fade, pause restores them; the default on every screen until the visitor picks another | `npm run smoke`; screenshots at 390 px (light and dark) and 1280 px |
 | Capital (43 MB text) opens and shows its first word | `npm run smoke` |
 | Watch: video with narration alongside, captions from the library | `npm run smoke` on for-humans-to-know: picture and sound within 0.05 s |
+| Watch: frame preview on the seek line. Hover (mouse) or drag (touch) shows the picture at that spot and its time; the box stays on screen; the bar does not fade while you point at it | `npm run smoke` (hover at 2%, 50%, 98%: frame within 0.2 s; hides on leave); a phone drag tried once at 390 px; screenshots at 390 px and 1280 px. Not deployed yet |
 | Credits: licence and source per book, "computer generated" beside such narrations, non-commercial note | `npm run smoke` |
 | The published site | `npm run smoke` against the live address: 39 of 39 checks (2026-11-30, with the private-books build) |
 | Discuss (0005), reader and watch: copies the text (book id, chapter, word id, passage; captions just heard on watch), Fresh session opens `claude.ai/code?prompt=…`, a pasted session link is kept per book and reopened after a reload, Forget, other sites' links refused, arrow keys and `d` key, page keys don't reach the player | `npm run smoke` (30 Discuss checks at 390 px and 1280 px); `npm test` (text, link check, captions passage, saving rules) |

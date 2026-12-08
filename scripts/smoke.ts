@@ -147,6 +147,25 @@ if (want("watch") && filmed) for (const size of ["desktop", "phone"] as const) {
     return { v: v.currentTime, a: a.currentTime, playing: !a.paused && !v.paused };
   });
   check(`watch ${size}: picture and narration run together`, drift.playing && Math.abs(drift.v - drift.a) < 0.6, `video ${drift.v.toFixed(2)} s, audio ${drift.a.toFixed(2)} s (first video starts at 0)`);
+  if (size === "desktop") {
+    // the frame preview: point at the seek line, the box shows the picture at that spot and stays on the screen
+    const box = (await page.locator("#seek-track").boundingBox())!;
+    const spots = [0.02, 0.5, 0.98];
+    for (const f of spots) {
+      await page.mouse.move(box.x + box.width * f, box.y + box.height / 2, { steps: 4 });
+      const want = await page.evaluate((f) => { const d = (document.getElementById("seek-track")!.getAttribute("aria-valuemax")); return Number(d) * f; }, f);
+      const got = await page.waitForFunction((want) => {
+        const v = document.getElementById("seek-frame") as HTMLVideoElement, p = document.getElementById("seek-preview")!;
+        return getComputedStyle(p).display !== "none" && !v.seeking && v.readyState >= 2 && Math.abs(v.currentTime - want) < 2 ? v.currentTime : false;
+      }, want, { timeout: 20_000 }).then((h) => h.jsonValue() as Promise<number>, () => NaN);
+      const r = (await page.locator("#seek-preview").boundingBox())!;
+      const onScreen = r.x >= 0 && r.x + r.width <= SIZES[size].width;
+      check(`watch ${size}: hovering ${Math.round(f * 100)}% of the seek line shows that frame`, Number.isFinite(got) && onScreen, `wanted ${want.toFixed(1)} s, shows ${Number(got).toFixed(1)} s, box ${Math.round(r.x)}..${Math.round(r.x + r.width)} px`);
+      if (f === 0.5) await shot(page, `watch-${filmed}-${size}-preview`);
+    }
+    await page.mouse.move(200, 200);
+    check(`watch ${size}: the preview hides when the pointer leaves the line`, await page.evaluate(() => getComputedStyle(document.getElementById("seek-preview")!).display === "none"));
+  }
   await page.mouse.move(200, 200);
   await page.click("#cc");
   await page.waitForFunction(() => { const c = document.getElementById("captions")!; return !c.hidden && c.textContent!.trim().length > 3; }, null, { timeout: 30_000 }).then(

@@ -21,7 +21,7 @@ const el = {
   controls: $("controls"), part: $<HTMLSelectElement>("part"), back: $<HTMLButtonElement>("back"), play: $<HTMLButtonElement>("play"), fwd: $<HTMLButtonElement>("fwd"),
   speed: $<HTMLSelectElement>("speed"), cc: $<HTMLButtonElement>("cc"), full: $<HTMLButtonElement>("full"), toast: $("toast"),
   home: $<HTMLAnchorElement>("home"), discuss: $<HTMLButtonElement>("discuss"), read: $<HTMLAnchorElement>("read"), credits: $<HTMLAnchorElement>("credits"),
-  seek: $("seek"), seekTrack: $("seek-track"), seekNow: $("seek-now"), seekLeft: $("seek-left"), seekBubble: $("seek-bubble"), page: $("page"), captions: $("captions"),
+  seek: $("seek"), seekTrack: $("seek-track"), seekNow: $("seek-now"), seekLeft: $("seek-left"), seekBubble: $("seek-bubble"), seekPreview: $("seek-preview"), seekFrame: $<HTMLVideoElement>("seek-frame"), page: $("page"), captions: $("captions"),
 };
 paintIcons();
 const params = new URLSearchParams(location.search);
@@ -70,7 +70,7 @@ async function watch() {
   const cfg = await loadConfig();
   const [{ lib, summary }] = await Promise.all([findBook(cfg.library, bookId), visitor.resume()]);
   // a private book's picture and captions need the library's cookie; a public book's must not send one
-  if (lib.personal) el.video.crossOrigin = "use-credentials";
+  if (lib.personal) el.video.crossOrigin = el.seekFrame.crossOrigin = "use-credentials";
   document.title = `${summary.title} · Watch`;
   el.cardHome.hidden = false;
   const readLink = { text: "Read it instead", href: pageUrl("read.html", { book: bookId }) };
@@ -147,6 +147,7 @@ async function watch() {
     fetchCaptions(p);
     el.video.replaceChildren();
     el.video.src = lib.bookUrl(bookId!, p.video);
+    el.seekFrame.src = el.video.src; // the preview above the seek line: the same file, moved on its own
     const track = document.createElement("track");
     track.kind = "captions"; track.srclang = summary.language || "en"; track.label = "Captions";
     track.src = lib.bookUrl(bookId!, p.captions);
@@ -241,19 +242,50 @@ async function watch() {
   el.full.onclick = () => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
 
   const timeAt = (e: PointerEvent) => { const r = el.seekTrack.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width))) * seekLine.duration; };
-  const drag = (t: number) => { paintSeek(t); el.seekBubble.textContent = fmtClock(t); };
+  // the preview: a second copy of the video, moved to the spot under the pointer. One jump at a time; a newer
+  // spot asked for meanwhile waits and is taken when the jump in flight finishes.
+  const frame = { busy: false, want: -1 };
+  const frameTo = (t: number) => {
+    if (frame.busy) { frame.want = t; return; }
+    if (el.seekFrame.readyState < 1) { frame.want = t; return; }
+    if (Math.abs(el.seekFrame.currentTime - t) < 0.05) return;
+    frame.busy = true; frame.want = -1;
+    el.seekFrame.currentTime = t;
+  };
+  const frameNext = () => { frame.busy = false; if (frame.want >= 0) frameTo(frame.want); };
+  el.seekFrame.addEventListener("seeked", frameNext);
+  el.seekFrame.addEventListener("loadedmetadata", frameNext);
+  el.seekFrame.addEventListener("emptied", () => { frame.busy = false; });
+  const preview = (t: number, x: number) => {
+    // keep the box inside the screen: its centre stays half a box from either edge
+    const r = el.seekTrack.getBoundingClientRect(), half = el.seekPreview.offsetWidth / 2 || 96;
+    const cx = Math.max(half + 6, Math.min(innerWidth - half - 6, x));
+    el.seek.style.setProperty("--h", `${cx - r.left}px`);
+    el.seekBubble.textContent = fmtClock(t);
+    frameTo(t);
+  };
+  const drag = (t: number, x: number) => { paintSeek(t); preview(t, x); };
   const endDrag = () => { seekLine.dragging = false; el.seek.classList.remove("dragging"); };
+  const hover = (e: PointerEvent) => {
+    if (e.pointerType !== "mouse" || seekLine.dragging || !(seekLine.duration > 0)) return;
+    el.seek.classList.add("previewing"); preview(timeAt(e), e.clientX);
+  };
+  el.seekTrack.addEventListener("pointerenter", hover);
+  el.seekTrack.addEventListener("pointermove", hover);
+  el.seekTrack.addEventListener("pointerleave", () => el.seek.classList.remove("previewing"));
+  el.seekTrack.addEventListener("focusout", () => el.seek.classList.remove("previewing"));
   el.seekTrack.addEventListener("pointerdown", (e) => {
     if (!(seekLine.duration > 0) || e.button > 0) return;
     e.preventDefault();
     el.seekTrack.setPointerCapture(e.pointerId);
     seekLine.dragging = true; el.seek.classList.add("dragging");
-    drag(timeAt(e));
+    drag(timeAt(e), e.clientX);
   });
-  el.seekTrack.addEventListener("pointermove", (e) => { if (seekLine.dragging) drag(timeAt(e)); });
+  el.seekTrack.addEventListener("pointermove", (e) => { if (seekLine.dragging) drag(timeAt(e), e.clientX); });
   el.seekTrack.addEventListener("pointerup", (e) => { if (!seekLine.dragging) return; const t = timeAt(e); endDrag(); seekLine.time = t; paintSeek(t); seekTo(parts[k].clip.start + t); });
   el.seekTrack.addEventListener("pointercancel", () => { endDrag(); paintSeek(seekLine.time); });
   el.seekTrack.addEventListener("keydown", (e) => {
+    el.seek.classList.remove("previewing");
     if (!(seekLine.duration > 0) || (e.key !== "Home" && e.key !== "End")) return; // left and right are the page's ±10 s keys
     e.preventDefault(); seekTo(e.key === "Home" ? parts[k].clip.start : parts[k].clip.end - 1);
   });
@@ -264,7 +296,7 @@ async function watch() {
     el.controls.classList.remove("idle"); document.body.classList.remove("idle");
     clearTimeout(idleTimer);
     idleTimer = window.setTimeout(() => {
-      if (seekLine.dragging || el.controls.matches(":focus-within:not(:has(button:focus))")) return wake();
+      if (seekLine.dragging || el.seek.classList.contains("previewing") || el.controls.matches(":focus-within:not(:has(button:focus))")) return wake();
       if (playing()) { el.controls.classList.add("idle"); document.body.classList.add("idle"); }
     }, 3000);
   };

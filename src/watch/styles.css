@@ -49,9 +49,13 @@ video[hidden] { display: none; }
 .seek-fill { position: absolute; left: 0; top: 50%; height: 6px; margin-top: -3px; border-radius: 3px; width: calc(var(--f, 0) * 100%); background: linear-gradient(90deg, var(--gilt), var(--gilt-hi)); }
 .seek-thumb { position: absolute; top: 50%; left: calc(var(--f, 0) * 100%); width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--gilt-hi); box-shadow: 0 0 0 3px rgb(19 32 31 / .9); transition: transform .12s; }
 .seek-track:hover .seek-thumb, .seek.dragging .seek-thumb { transform: scale(1.25); }
-.seek-bubble { position: absolute; bottom: 30px; left: calc(var(--f, 0) * 100%); transform: translateX(-50%); padding: 4px 10px; border-radius: 8px; white-space: nowrap;
-  background: var(--night); border: 1px solid rgb(201 165 74 / .4); color: var(--parchment); font-size: .95rem; display: none; }
-.seek.dragging .seek-bubble { display: block; }
+/* the preview above the seek line: the frame at the spot under the pointer, and its time */
+.seek-preview { position: absolute; bottom: 30px; left: var(--h, 0); transform: translateX(-50%); width: min(240px, 50vw); padding: 4px; border-radius: 10px;
+  background: var(--night); border: 1px solid rgb(201 165 74 / .45); box-shadow: 0 8px 24px rgb(0 0 0 / .5); pointer-events: none;
+  display: none; flex-direction: column; align-items: center; gap: 4px; }
+.seek-preview video { position: static; display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: contain; border-radius: 6px; background: #000; }
+.seek-bubble { color: var(--parchment); font-size: .95rem; white-space: nowrap; padding: 0 6px 2px; }
+.seek.previewing .seek-preview, .seek.dragging .seek-preview { display: flex; }
 .controls[hidden] { display: none; }
 .controls button, .controls select { font: inherit; color: inherit; background: none; border: 1px solid rgb(201 165 74 / .25); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
 .controls select { border-radius: 8px; background: var(--night); max-width: 28vw; }

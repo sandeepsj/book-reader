@@ -25,7 +25,10 @@
       <span id="seek-now" class="seek-now">0:00</span>
       <div id="seek-track" class="seek-track" role="slider" tabindex="0" aria-label="Position in this video" aria-valuemin="0">
         <i class="seek-fill"></i><i class="seek-thumb"></i>
-        <span id="seek-bubble" class="seek-bubble"></span>
+        <span id="seek-preview" class="seek-preview" aria-hidden="true">
+          <video id="seek-frame" crossorigin="anonymous" muted playsinline preload="metadata" disablepictureinpicture></video>
+          <span id="seek-bubble" class="seek-bubble"></span>
+        </span>
       </div>
       <span id="seek-left" class="seek-left"></span>
     </div>
