@@ -166,6 +166,35 @@ if (want("watch") && filmed) for (const size of ["desktop", "phone"] as const) {
     await page.mouse.move(200, 200);
     check(`watch ${size}: the preview hides when the pointer leaves the line`, await page.evaluate(() => getComputedStyle(document.getElementById("seek-preview")!).display === "none"));
   }
+  if (size === "phone") {
+    // the bar: a tap on the picture hides or shows it and never pauses; the button hides it; it hides by itself
+    const bar = () => page.evaluate(() => { const c = document.getElementById("controls")!; return c.classList.contains("idle") ? "hidden" : "shown"; });
+    const running = () => page.evaluate(() => !(document.getElementById("audio") as HTMLAudioElement).paused);
+    const becomes = (state: string, timeout = 6000) => page.waitForFunction((s) => (document.getElementById("controls")!.classList.contains("idle") ? "hidden" : "shown") === s, state, { timeout }).then(() => true, () => false);
+    const tap = async () => { await page.touchscreen.tap(195, 200); await page.waitForTimeout(500); return bar(); };
+    if ((await bar()) === "hidden") await tap();
+    await page.tap("#full");
+    check("watch phone: in full screen the bar hides by itself", (await becomes("hidden")) && (await page.evaluate(() => !!document.fullscreenElement)));
+    check("watch phone: a tap on the picture shows the bar", (await tap()) === "shown" && (await running()));
+    check("watch phone: a second tap hides it, still playing", (await tap()) === "hidden" && (await running()));
+    await tap();
+    await shot(page, `watch-${filmed}-phone-bar`);
+    await page.tap("#hide");
+    await page.waitForTimeout(500);
+    check("watch phone: the hide button hides it, still playing", (await bar()) === "hidden" && (await running()));
+    await shot(page, `watch-${filmed}-phone-bar-hidden`);
+    await tap();
+    await page.focus("#speed"); // what a phone leaves behind after a pick from the list
+    check("watch phone: it still hides by itself after the speed list was used", await becomes("hidden"));
+    await tap();
+    await page.tap("#play");
+    await page.waitForTimeout(3600);
+    check("watch phone: paused, the bar stays", (await bar()) === "shown" && !(await running()));
+    check("watch phone: paused, a tap hides it and does not start playing", (await tap()) === "hidden" && !(await running()));
+    await tap();
+    await page.tap("#play");
+    await page.evaluate(() => document.exitFullscreen());
+  }
   await page.mouse.move(200, 200);
   await page.click("#cc");
   await page.waitForFunction(() => { const c = document.getElementById("captions")!; return !c.hidden && c.textContent!.trim().length > 3; }, null, { timeout: 30_000 }).then(

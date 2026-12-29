@@ -12,6 +12,7 @@ export const ICON = {
   plus: svg(`<path d="M12 5v14M5 12h14"/>`),
   link: svg(`<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>`),
   close: svg(`<path d="M6 6l12 12M18 6 6 18"/>`),
+  down: svg(`<path d="M6 9.5l6 6 6-6"/>`),
   play: svg(`<path d="M8 5.5v13l10.5-6.5z"/>`),
   pause: svg(`<path d="M8.5 5.5v13M15.5 5.5v13"/>`),
   back: svg(`<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 3.5v3.7h3.7"/>${ten}`),

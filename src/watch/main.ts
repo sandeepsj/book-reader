@@ -18,7 +18,7 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 const el = {
   video: $<HTMLVideoElement>("video"), audio: $<HTMLAudioElement>("audio"), card: $("card"), title: $("card-title"), sub: $("card-sub"),
   start: $<HTMLButtonElement>("start"), cardLink: $<HTMLAnchorElement>("card-link"), cardHome: $<HTMLAnchorElement>("card-home"),
-  controls: $("controls"), part: $<HTMLSelectElement>("part"), back: $<HTMLButtonElement>("back"), play: $<HTMLButtonElement>("play"), fwd: $<HTMLButtonElement>("fwd"),
+  controls: $("controls"), hide: $<HTMLButtonElement>("hide"), part: $<HTMLSelectElement>("part"), back: $<HTMLButtonElement>("back"), play: $<HTMLButtonElement>("play"), fwd: $<HTMLButtonElement>("fwd"),
   speed: $<HTMLSelectElement>("speed"), cc: $<HTMLButtonElement>("cc"), full: $<HTMLButtonElement>("full"), toast: $("toast"),
   home: $<HTMLAnchorElement>("home"), discuss: $<HTMLButtonElement>("discuss"), read: $<HTMLAnchorElement>("read"), credits: $<HTMLAnchorElement>("credits"),
   seek: $("seek"), seekTrack: $("seek-track"), seekNow: $("seek-now"), seekLeft: $("seek-left"), seekBubble: $("seek-bubble"), seekPreview: $("seek-preview"), seekFrame: $<HTMLVideoElement>("seek-frame"), page: $("page"), captions: $("captions"),
@@ -290,17 +290,35 @@ async function watch() {
     e.preventDefault(); seekTo(e.key === "Home" ? parts[k].clip.start : parts[k].clip.end - 1);
   });
 
-  // the bar fades while playing; any movement brings it back
-  let idleTimer = 0;
+  // The bar fades after 3 s of playing. A mouse move, a key or a touch on the bar brings it back; a touch on the
+  // picture is left to the picture's own click below, which shows or hides the bar.
+  let idleTimer = 0, touch = false, quietUntil = 0;
+  const pickerOpen = CSS.supports("selector(select:open)") ? () => !!el.controls.querySelector("select:open") : () => false;
+  const isIdle = () => el.controls.classList.contains("idle");
+  const setIdle = (on: boolean) => { el.controls.classList.toggle("idle", on); document.body.classList.toggle("idle", on); };
   const wake = () => {
-    el.controls.classList.remove("idle"); document.body.classList.remove("idle");
+    setIdle(false);
     clearTimeout(idleTimer);
     idleTimer = window.setTimeout(() => {
-      if (seekLine.dragging || el.seek.classList.contains("previewing") || el.controls.matches(":focus-within:not(:has(button:focus))")) return wake();
-      if (playing()) { el.controls.classList.add("idle"); document.body.classList.add("idle"); }
+      if (seekLine.dragging || el.seek.classList.contains("previewing") || pickerOpen()) return wake();
+      if (playing()) setIdle(true);
     }, 3000);
   };
-  for (const ev of ["mousemove", "pointermove", "keydown", "touchstart", "click"]) window.addEventListener(ev, wake, { passive: true });
+  /** Hidden on purpose, playing or paused. The rest of the same click, or a nudge of the mouse, must not undo it. */
+  const hideBar = () => {
+    clearTimeout(idleTimer);
+    quietUntil = performance.now() + 800;
+    if (el.controls.contains(document.activeElement)) (document.activeElement as HTMLElement).blur(); // else a remote's OK presses a button nobody sees
+    setIdle(true);
+  };
+  el.hide.onclick = hideBar;
+  const onPointer = (e: Event) => {
+    if (e.type !== "click") touch = (e as PointerEvent).pointerType === "touch";
+    if ((touch && e.target === el.video) || performance.now() < quietUntil) return;
+    wake();
+  };
+  for (const ev of ["pointerdown", "pointermove", "click"]) window.addEventListener(ev, onPointer, { passive: true });
+  window.addEventListener("keydown", wake, { passive: true });
   window.addEventListener("keydown", (e) => {
     if (!started || (e.target as HTMLElement).closest("select")) return;
     if (e.key === " " || e.key === "k") { e.preventDefault(); toggle(); }
@@ -310,8 +328,8 @@ async function watch() {
     else if (e.key === "f") el.full.click();
     else if (e.key === "d") el.discuss.click();
   });
-  // a click on the picture brings the bar back; a second click pauses or plays
-  el.video.addEventListener("click", () => { if (el.controls.classList.contains("idle")) wake(); else toggle(); });
+  // the picture: a tap shows or hides the bar (it never pauses); a mouse click pauses or plays
+  el.video.addEventListener("click", () => { if (isIdle()) wake(); else if (touch) hideBar(); else toggle(); });
 
   const setPlayIcon = (on: boolean) => { el.play.innerHTML = on ? ICON.pause : ICON.play; el.play.setAttribute("aria-label", on ? "Pause" : "Play"); };
   el.audio.addEventListener("play", () => { setPlayIcon(true); wake(); });
